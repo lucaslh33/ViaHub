@@ -1,12 +1,62 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using WebApplication1ViaHub.Api.DTOs;
+using Microsoft.AspNetCore.Identity;
+using WebApplication1ViaHub.Api.Models;
+using WebApplication1ViaHub.Api.Data;
+using System.Data;
+using Microsoft.Data.SqlClient;
+using Microsoft.IdentityModel.Tokens;
 
 
 namespace WebApplication1ViaHub.Api.Controllers
 {
     [ApiController]
     [Route("api/organizadores")]
-    public class OrganizadoresController : ControllerBase 
+    public class OrganizadoresController : ControllerBase
     {
+        private readonly Conexao _conexao;
+        public OrganizadoresController(Conexao conexao)
+        {
+            _conexao = conexao;
+        }
+
+        [HttpPost]
+        public IActionResult Cadastrar([FromBody] CadastroOrganizadorDto dados)
+        {
+            var organizador = new Organizador
+            {
+                Nome = dados.Nome,
+                Email = dados.Email
+            };
+
+            var hasher = new PasswordHasher<Organizador>();
+            organizador.SenhaHash = hasher.HashPassword(organizador, dados.Senha);
+
+            using (var conexao = _conexao.CriarConexao())
+            {
+                using (var comando = conexao.CreateCommand())
+                {
+                    comando.CommandText = "INSERT INTO tblorganizador (nome, email, senha) VALUES (@nome, @email, @senha)";
+
+                    comando.Parameters.Add("@nome", SqlDbType.VarChar, 100).Value = organizador.Nome;
+                    comando.Parameters.Add("@email", SqlDbType.VarChar, 100).Value = organizador.Email;
+                    comando.Parameters.Add("@senha", SqlDbType.VarChar, 255).Value = organizador.SenhaHash;
+
+                    conexao.Open();
+                    comando.ExecuteNonQuery();
+                }
+            }
+
+            
+
+
+
+
+
+
+            return Ok(new { mensagem = "Organizador cadastrado!" });
+        }
+
+        
     }
 }
