@@ -85,14 +85,31 @@ namespace WebApplication1ViaHub.Api.Controllers
                         return Unauthorized ("E-mail ou senha inválidos");
                     }
                     var hashSalvo = leitor.GetString(leitor.GetOrdinal("senha"));
+
+                    var organizador = new Organizador
+                    {
+                        Email = dados.Email,
+                        SenhaHash = hashSalvo
+                    };
+                    
+                    var hasher = new PasswordHasher<Organizador>();
+
+                    var resultado = hasher.VerifyHashedPassword(
+                        organizador,
+                        organizador.SenhaHash,
+                        dados.Senha
+                    );
+                    Console.WriteLine(resultado);
+
+                    if (resultado == PasswordVerificationResult.Failed)
+                    {
+                        return Unauthorized ("E-mail ou senha inválidos");
+                    }
+                    
                 }
             }
 
-
-
-            
-
-            return StatusCode(501);
+            return Ok("Login realizado");
         }
         
     }
