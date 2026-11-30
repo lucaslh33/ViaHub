@@ -6,6 +6,7 @@ using WebApplication1ViaHub.Api.Data;
 using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
+using System.Diagnostics.Eventing.Reader;
 
 
 namespace WebApplication1ViaHub.Api.Controllers
@@ -31,32 +32,68 @@ namespace WebApplication1ViaHub.Api.Controllers
 
             var hasher = new PasswordHasher<Organizador>();
             organizador.SenhaHash = hasher.HashPassword(organizador, dados.Senha);
+            try
+            {
+                
+            
+                using (var conexao = _conexao.CriarConexao())
+                {
+                    using (var comando = conexao.CreateCommand())
+                    {
+                        comando.CommandText = "INSERT INTO tblorganizador (nome, email, senha) VALUES (@nome, @email, @senha)";
 
+                        comando.Parameters.Add("@nome", SqlDbType.VarChar, 100).Value = organizador.Nome;
+                        comando.Parameters.Add("@email", SqlDbType.VarChar, 100).Value = organizador.Email;
+                        comando.Parameters.Add("@senha", SqlDbType.VarChar, 255).Value = organizador.SenhaHash;
+
+                        conexao.Open();
+                        comando.ExecuteNonQuery();
+                    }
+                }
+
+            
+                return Ok(new { mensagem = "Organizador cadastrado!" });
+            }
+            
+            catch (SqlException ex)
+            {
+
+                if (ex.Number == 2601 || ex.Number == 2627)
+                {
+                    return Conflict("E-mail já cadastrado");
+                }
+                return StatusCode(500, "Não foi possível cadastrar o Organizador!");
+            }
+        }
+        [HttpPost("login")]
+        public IActionResult Login([FromBody] LoginOrganizadorDto dados)
+        {
             using (var conexao = _conexao.CriarConexao())
             {
                 using (var comando = conexao.CreateCommand())
                 {
-                    comando.CommandText = "INSERT INTO tblorganizador (nome, email, senha) VALUES (@nome, @email, @senha)";
+                    comando.CommandText = "SELECT email, senha FROM tblorganizador WHERE (email = @email)";
 
-                    comando.Parameters.Add("@nome", SqlDbType.VarChar, 100).Value = organizador.Nome;
-                    comando.Parameters.Add("@email", SqlDbType.VarChar, 100).Value = organizador.Email;
-                    comando.Parameters.Add("@senha", SqlDbType.VarChar, 255).Value = organizador.SenhaHash;
+
+                    comando.Parameters.Add("@email", SqlDbType.VarChar, 100).Value = dados.Email;
 
                     conexao.Open();
-                    comando.ExecuteNonQuery();
+                    using var leitor = comando.ExecuteReader();
+
+                    if (!leitor.Read())
+                    {
+                        return Unauthorized ("E-mail ou senha inválidos");
+                    }
+                    var hashSalvo = leitor.GetString(leitor.GetOrdinal("senha"));
                 }
             }
 
+
+
             
 
-
-
-
-
-
-            return Ok(new { mensagem = "Organizador cadastrado!" });
+            return StatusCode(501);
         }
-
         
     }
 }
