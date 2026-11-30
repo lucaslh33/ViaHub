@@ -7,6 +7,10 @@ using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
 using System.Diagnostics.Eventing.Reader;
+using Microsoft.VisualBasic;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication;
 
 
 namespace WebApplication1ViaHub.Api.Controllers
@@ -66,13 +70,13 @@ namespace WebApplication1ViaHub.Api.Controllers
             }
         }
         [HttpPost("login")]
-        public IActionResult Login([FromBody] LoginOrganizadorDto dados)
+        public async Task<IActionResult> Login([FromBody] LoginOrganizadorDto dados)
         {
             using (var conexao = _conexao.CriarConexao())
             {
                 using (var comando = conexao.CreateCommand())
                 {
-                    comando.CommandText = "SELECT email, senha FROM tblorganizador WHERE (email = @email)";
+                    comando.CommandText = "SELECT id_organizador, email, senha FROM tblorganizador WHERE (email = @email)";
 
 
                     comando.Parameters.Add("@email", SqlDbType.VarChar, 100).Value = dados.Email;
@@ -89,7 +93,8 @@ namespace WebApplication1ViaHub.Api.Controllers
                     var organizador = new Organizador
                     {
                         Email = dados.Email,
-                        SenhaHash = hashSalvo
+                        SenhaHash = hashSalvo,
+                        IdOrganizador = leitor.GetInt32(leitor.GetOrdinal("id_organizador"))
                     };
                     
                     var hasher = new PasswordHasher<Organizador>();
@@ -105,6 +110,19 @@ namespace WebApplication1ViaHub.Api.Controllers
                     {
                         return Unauthorized ("E-mail ou senha inválidos");
                     }
+
+                    var identificador = new Claim(
+                        ClaimTypes.NameIdentifier,
+                        organizador.IdOrganizador.ToString()
+                    );
+                    var identidade = new ClaimsIdentity(
+                        new[] {identificador},
+                        CookieAuthenticationDefaults.AuthenticationScheme
+                    );
+                    await HttpContext.SignInAsync(
+                        CookieAuthenticationDefaults.AuthenticationScheme,
+                        new ClaimsPrincipal(identidade)
+                    );
                     
                 }
             }
