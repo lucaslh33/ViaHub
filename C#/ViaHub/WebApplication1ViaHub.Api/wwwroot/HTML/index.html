@@ -1,9 +1,9 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-br">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="../CSS/index.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../CSS/index.css">
     <title>ViaHub - Viagens</title>
   </head>
   <body>
@@ -21,15 +21,15 @@
           <form id="form_viagem">
             <div class="campo">
               <label for="destino">Destino</label>
-              <input type="text" name="destino" id="destino" required />
+              <input type="text" name="destino" id="destino" required>
             </div>
             <div class="campo">
               <label for="embarque">Local de embarque</label>
-              <input type="text" name="embarque" id="embarque" required />
+              <input type="text" name="embarque" id="embarque" required>
             </div>
             <div class="campo">
               <label for="parada">Parada</label>
-              <input type="text" name="parada" id="parada" />
+              <input type="text" name="parada" id="parada">
             </div>
             <div id="paradas_extras"></div>
             <button type="button" id="adicionar_parada">
@@ -42,7 +42,7 @@
                 name="data_viagem"
                 id="data_viagem"
                 required
-              />
+              >
             </div>
             <div class="campo">
               <label for="termino_viagem">Data e hora de término</label>
@@ -51,7 +51,7 @@
                 name="termino_viagem"
                 id="termino_viagem"
                 required
-              />
+              >
             </div>
             <div class="campo">
               <label for="qtde_poltrona">Quantidade de poltronas</label>
@@ -61,11 +61,11 @@
                 id="qtde_poltrona"
                 min="1"
                 required
-              />
+              >
             </div>
             <div class="campo">
               <label for="preco_viagem">Preço por pessoa (R$)</label>
-              <input type="number" id="preco_viagem" min="0" step="0.01" />
+              <input type="number" id="preco_viagem" min="0" step="0.01">
             </div>
             <div class="acoes_reserva">
               <button type="button" id="fechar_modal_viagem">Voltar</button>
@@ -137,7 +137,7 @@
                 <h3 id="titulo_passageiros">Passageiros</h3>
                 <span id="total_passageiros" class="selo_detalhes"></span>
               </div>
-              <input type="search" id="buscar_passageiro" aria-label="Buscar por nome ou poltrona" placeholder="Buscar por nome ou poltrona" />
+              <input type="search" id="buscar_passageiro" aria-label="Buscar por nome ou poltrona" placeholder="Buscar por nome ou poltrona">
               <div class="filtros_passageiros" id="filtros_passageiros" role="group" aria-label="Filtrar reservas">
                 <button type="button" data-filtro="ativas" aria-pressed="true">Ativas</button>
                 <button type="button" data-filtro="pendentes" aria-pressed="false">Pendentes</button>
@@ -154,14 +154,13 @@
             <form id="form_reserva">
               <label class="campo">
                 Nome do passageiro
-                <input type="text" name="nome" required />
+                <input type="text" name="nome" required>
               </label>
 
               <label class="campo">
                 WhatsApp
-                <input type="tel" name="telefone" required />
+                <input type="tel" name="telefone" required>
               </label>
-
             </form>
 
             <form method="dialog" class="acoes_reserva">

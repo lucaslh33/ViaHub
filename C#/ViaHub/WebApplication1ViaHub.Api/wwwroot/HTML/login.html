@@ -4,11 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ViaHub - Login</title>
+    <link rel="stylesheet" href="../CSS/conta.css">
+    <script src="../JS/login.js" defer></script>
 </head>
 <body>
     <main>
-        <form method="post">
-            <h1>Bem vindo a tela de Login</h1>
+        <form id="form-login" method="post">
+            <h1>Entrar no ViaHub</h1>
             <div>
                 <label for="email_login">E-mail:</label>
                 <input type="email" name="email_login" id="email_login" required>
@@ -17,14 +19,9 @@
                 <label for="senha_login">Senha:</label>
                 <input type="password" name="senha_login" id="senha_login" required>
             </div>
-            <button>Continuar</button>
-            <a href="">Esqueci minha senha</a>
+            <button type="submit">Continuar</button>
             <p>Não possui conta? <a href="cadastro.html">Cadastre-se</a></p>
         </form>
-
-        <section >
-            <button type="submit">Login com o Google</button>
-        </section>
     </main>
 </body>
 </html>

@@ -11,6 +11,7 @@ using Microsoft.VisualBasic;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 
 
 namespace WebApplication1ViaHub.Api.Controllers
@@ -128,6 +129,23 @@ namespace WebApplication1ViaHub.Api.Controllers
             }
 
             return Ok("Login realizado");
+        }
+
+        [Authorize]
+        [HttpGet("me")]
+        public IActionResult Me()
+        {
+            var IdOrganizador = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            return Ok(new {mensagem = "Sessão reconhecida.", IdOrganizador});
+        }
+
+        [Authorize]
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout() 
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return NoContent();
         }
         
     }
