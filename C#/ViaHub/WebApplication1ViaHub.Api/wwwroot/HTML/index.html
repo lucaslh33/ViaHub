@@ -4,15 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../CSS/index.css">
+    <script src="../JS/sessao.js" defer></script>
     <title>ViaHub - Viagens</title>
   </head>
   <body>
-    <div class="painel_viahub">
+    <p id="status-sessao" role="status">Verificando sessão...</p>
+    <div class="painel_viahub" id="painel-viahub" hidden>
       <header class="topo_viahub">
         <div class="topo_conteudo">
           <strong>ViaHub</strong>
           <h1 id="titulo_viagens">Viagens</h1>
           <button type="button" id="abrir_modal">Nova viagem</button>
+          <button type="button" id="sair">Sair</button>
         </div>
       </header>
       <main>
