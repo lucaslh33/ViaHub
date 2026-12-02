@@ -1,0 +1,102 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using WebApplication1ViaHub.Api.Data;
+using WebApplication1ViaHub.Api.DTOs;
+using System.Security.Claims;
+using WebApplication1ViaHub.Api.Models;
+using System.Data;
+
+namespace WebApplication1ViaHub.Api.Controllers
+{
+    [ApiController]
+    [Route("api/viagens")]
+    [Authorize]
+    public class ViagensController : ControllerBase
+    {
+        private readonly Conexao _conexao;
+        public ViagensController (Conexao conexao)
+        {
+            _conexao = conexao;
+        }
+
+        [HttpPost]
+        public IActionResult CadastrarViagem([FromBody] CriarViagemDto dados)
+        {
+            var IdOrganizadorTexto = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            
+            if (!int.TryParse(IdOrganizadorTexto, out int IdOrganizador) || IdOrganizador <= 0)
+            {
+                return Unauthorized("Não foi possível identificar o organizador.");
+            }
+
+            var viagem = new Viagem
+            {
+                Destino = dados.Destino,
+                QuantidadePoltrona = dados.QuantidadePoltrona,
+                IdOrganizador = IdOrganizador,
+                DataViagem = dados.DataViagem!.Value,
+                
+            };
+
+            using (var conexao = _conexao.CriarConexao())
+            {
+                using (var comando = conexao.CreateCommand())
+                {
+                    comando.CommandText = "INSERT INTO tblviagem (destino, data_viagem, qtde_poltrona, id_organizador) VALUES (@destino, @data_viagem, @qtde_poltrona, @id_organizador)";
+
+                    comando.Parameters.Add("@destino", SqlDbType.VarChar, 100).Value = viagem.Destino;
+                    comando.Parameters.Add("@data_viagem", SqlDbType.DateTime2).Value = viagem.DataViagem;
+                    comando.Parameters.Add("@qtde_poltrona", SqlDbType.Int).Value = viagem.QuantidadePoltrona;
+                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = viagem.IdOrganizador;
+
+                    conexao.Open();
+                    comando.ExecuteNonQuery();
+                }
+            }
+            
+
+            return StatusCode(201, new { mensagem = "Viagem cadastrada!"});
+        }
+
+        [HttpGet]
+        public IActionResult ListarViagens()
+        {
+            
+            var IdOrganizadorTexto = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(IdOrganizadorTexto, out int IdOrganizador) || IdOrganizador <= 0)
+            {
+                return Unauthorized("Não foi possível identificar o organizador.");
+            }
+
+            var viagens = new List<Viagem>();
+            using (var conexao = _conexao.CriarConexao())
+            {
+                using (var comando = conexao.CreateCommand())
+                {
+                    comando.CommandText = "SELECT id_viagem, destino, data_viagem, qtde_poltrona FROM tblviagem WHERE id_organizador = @id_organizador";
+                    
+                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = IdOrganizador;
+
+                    conexao.Open();
+                    using var leitor = comando.ExecuteReader();
+
+                    while (leitor.Read())
+                    {
+                        var viagem = new Viagem {
+                            IdViagem = leitor.GetInt32(leitor.GetOrdinal("id_viagem")),
+                            Destino = leitor.GetString(leitor.GetOrdinal("destino")),
+                            DataViagem = leitor.GetDateTime(leitor.GetOrdinal("data_viagem")),
+                            QuantidadePoltrona = leitor.GetInt32(leitor.GetOrdinal("qtde_poltrona")),
+                            IdOrganizador = IdOrganizador
+                            };
+                        
+                        viagens.Add(viagem);
+                    }
+                }
+            }
+
+            return Ok(viagens);
+        }
+    }
+}
