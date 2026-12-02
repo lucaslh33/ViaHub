@@ -31,6 +31,10 @@ formulario.addEventListener("submit", async function (event) {
         else if (resposta.status === 409){
             erroCadastro.textContent = "Este e-mail já está cadastrado.";
         }
+        else if (resposta.status === 400){
+            const validacao = await resposta.json();
+            erroCadastro.textContent = validacao.errors?.Senha?.[0]?? "Confira os dados do cadastro.";
+        }
         else{
             erroCadastro.textContent = "Não foi possível concluir o cadastro"
         }

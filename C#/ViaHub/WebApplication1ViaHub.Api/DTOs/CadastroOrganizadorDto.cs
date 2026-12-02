@@ -13,6 +13,7 @@ namespace WebApplication1ViaHub.Api.DTOs
 
         [Required(ErrorMessage ="Informe a senha.")]
         [MinLength(8, ErrorMessage = "A senha deve ter pelo menos 8 caracteres.")]
+        [RegularExpression (@"^(?=.*\p{Lu})(?=.*\d)(?=.*[\p{P}\p{S}]).+$", ErrorMessage = "Use pelo menos uma letra maiúscula, número e um caractere especial.")]
         public string Senha {  get; set; } = string.Empty;
 
         

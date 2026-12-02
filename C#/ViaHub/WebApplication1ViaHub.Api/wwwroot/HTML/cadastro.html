@@ -21,7 +21,8 @@
             </div>
             <div>
                 <label for="senha_usuario">Senha:</label>
-                <input type="password" name="senha_usuario" id="senha_usuario" placeholder="Mínimo de 8 caracteres" required minlength="8">
+                <input type="password" name="senha_usuario" id="senha_usuario" required minlength="8" aria-describedby="regras-senha">
+                <small id="regras-senha">Use pelo menos 8 caracteres, com uma maiúscula, um número e um símbolo.</small>
             </div>
             <div>
                 <label for="confirmacao_senha">Confirme sua senha:</label>
