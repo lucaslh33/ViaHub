@@ -5,6 +5,7 @@ using WebApplication1ViaHub.Api.DTOs;
 using System.Security.Claims;
 using WebApplication1ViaHub.Api.Models;
 using System.Data;
+using Microsoft.IdentityModel.Tokens;
 
 namespace WebApplication1ViaHub.Api.Controllers
 {
@@ -61,7 +62,7 @@ namespace WebApplication1ViaHub.Api.Controllers
         [HttpGet]
         public IActionResult ListarViagens()
         {
-            
+
             var IdOrganizadorTexto = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
             if (!int.TryParse(IdOrganizadorTexto, out int IdOrganizador) || IdOrganizador <= 0)
@@ -74,8 +75,8 @@ namespace WebApplication1ViaHub.Api.Controllers
             {
                 using (var comando = conexao.CreateCommand())
                 {
-                    comando.CommandText = "SELECT id_viagem, destino, data_viagem, qtde_poltrona FROM tblviagem WHERE id_organizador = @id_organizador";
-                    
+                    comando.CommandText = "SELECT id_viagem, destino, data_viagem, qtde_poltrona FROM tblviagem WHERE id_organizador = @id_organizador AND status_viagem = 'agendada'";
+
                     comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = IdOrganizador;
 
                     conexao.Open();
@@ -89,8 +90,8 @@ namespace WebApplication1ViaHub.Api.Controllers
                             DataViagem = leitor.GetDateTime(leitor.GetOrdinal("data_viagem")),
                             QuantidadePoltrona = leitor.GetInt32(leitor.GetOrdinal("qtde_poltrona")),
                             IdOrganizador = IdOrganizador
-                            };
-                        
+                        };
+
                         viagens.Add(viagem);
                     }
                 }
@@ -98,5 +99,39 @@ namespace WebApplication1ViaHub.Api.Controllers
 
             return Ok(viagens);
         }
+
+        [HttpPatch("{idViagem:int}/cancelar")]
+        public IActionResult CancelarViagem(int idViagem)
+        {
+            var idOrganizadorTexto = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(idOrganizadorTexto, out int idOrganizador) || idOrganizador <= 0)
+                return Unauthorized();
+
+            using var conexao = _conexao.CriarConexao();
+            {
+                using var comando = conexao.CreateCommand();
+                {
+                    comando.CommandText = """
+                        UPDATE dbo.tblviagem
+                        SET status_viagem = 'cancelada'
+                        WHERE id_viagem = @id_viagem
+                            AND id_organizador = @id_organizador
+                            AND status_viagem = 'agendada';
+                        """;
+
+                    comando.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
+
+                    conexao.Open();
+
+                    if (comando.ExecuteNonQuery() == 0)
+                      return NotFound();
+
+                    return NoContent();
+                }
+            }
+        }
+
     }
 }

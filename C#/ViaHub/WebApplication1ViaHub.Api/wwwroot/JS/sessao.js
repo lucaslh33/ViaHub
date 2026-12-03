@@ -12,7 +12,7 @@ async function verificarSessao() {
         if (!resposta.ok) {
             throw new Error("Falha ao verificar a sessão.");
         }
-
+        await carregarViagensDoBanco();
         statusSessao.hidden = true;
         document.getElementById("painel-viahub").hidden = false;
     } catch {

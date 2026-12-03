@@ -118,3 +118,7 @@ a {
         background: var(--principal-hover);
     }
 }
+
+#erro-login {
+    color: #b91c1c;
+}

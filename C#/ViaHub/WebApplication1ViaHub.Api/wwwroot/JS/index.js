@@ -31,7 +31,7 @@ const formReserva = document.getElementById("form_reserva");
 let poltronaSelecionada = null;
 let viagemEmEdicao = null;
 
-let viagens = armazenamentoViagens.carregar();
+let viagens = [];
 
 botaoAbrir.addEventListener("click", () => abrirFormularioViagem());
 botaoEditarViagem.addEventListener("click", () => abrirFormularioViagem(viagemAberta));
@@ -81,7 +81,7 @@ botaoAdicionarParada.addEventListener("click", () => {
   adicionarCampoParada().focus();
 });
 
-function cadastrarViagem(evento) {
+async function cadastrarViagem(evento) {
   evento.preventDefault();
 
   const campoPreco = document.getElementById("preco_viagem");
@@ -122,13 +122,62 @@ function cadastrarViagem(evento) {
     Object.assign(viagemEmEdicao, viagem);
     mostrarPainelDaViagem();
   } else {
-    viagens.push(viagem);
+      botaoSalvarViagem.disabled = true;
+
+      try {
+          const resposta = await fetch("/api/viagens", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                  destino: viagem.destino.trim(),
+                  dataViagem: viagem.saida,
+                  quantidadePoltrona: viagem.vagas
+              })
+          });
+          if (resposta.status !== 201) {
+              alert(resposta.status === 401 ? "Entre novamente para cadastrar a viagem." : "Não foi possível cadastrar a viagem.");
+              return;
+          }
+
+          viagens.push(viagem);
+      } catch {
+          alert("Não foi possível conectar à API.");
+          return;
+      } finally {
+          botaoSalvarViagem.disabled = false;
+      }
+
   }
 
   armazenamentoViagens.salvar(viagens);
   mostrarViagens();
   modalViagem.close();
 }
+async function carregarViagensDoBanco() {
+    try {
+        const resposta = await fetch("/api/viagens", { cache: "no-store" });
+
+        if (!resposta.ok) {
+            throw new Error(`HTTP ${resposta.status}`);
+        }
+
+        const viagensDoBanco = await resposta.json();
+
+        viagens = viagensDoBanco.map((viagem) => ({
+            idViagem: viagem.idViagem,
+            destino: viagem.destino,
+            saida: viagem.dataViagem,
+            vagas: viagem.quantidadePoltrona,
+            status: "agendada",
+        }));
+        mostrarViagens();
+    } catch (erro){
+        console.error(erro);
+        listaViagens.textContent = "Não foi possível carregar as viagens.";
+    }
+}
+
+
 
 function mostrarViagens() {
   const disponiveis = viagens
@@ -235,19 +284,39 @@ function voltarParaViagens() {
 
 botaoVoltar.addEventListener("click", voltarParaViagens);
 
-botaoCancelarViagem.addEventListener("click", () => {
-  if (!viagemAberta) return;
+botaoCancelarViagem.addEventListener("click", async () => {
+    if (!viagemAberta || botaoCancelarViagem.disabled) return;
 
-  const { destino, saida } = viagemAberta;
-  const { data, hora } = formatarDataSaida(saida);
-  const confirmou = confirm(`Cancelar a viagem para ${destino} de ${data} às ${hora}?`);
+    const { idViagem, destino, saida } = viagemAberta;
 
-  if (!confirmou) return;
+    if (!idViagem) {
+        alert("Recarregue o painel para carregar o ID da viagem.");
+        return;
+    }
 
-  viagens = viagens.filter((viagem) => viagem !== viagemAberta);
-  armazenamentoViagens.salvar(viagens);
+    const { data, hora } = formatarDataSaida(saida);
+    if (!confirm(`Cancelar a viagem para ${destino} de ${data} às ${hora}?`)) return;
 
-  voltarParaViagens();
+    botaoCancelarViagem.disabled = true;
+
+    try {
+        const resposta = await fetch(`/api/viagens/${idViagem}/cancelar`, {
+            method: "PATCH",
+        });
+
+        if (resposta.status !== 204) {
+            alert("Não foi possível cancelar a viagem.");
+            return;
+        }
+
+        viagens = viagens.filter((viagem) => viagem.idViagem !== idViagem);
+        voltarParaViagens();
+    } catch (erro) {
+        console.error(erro);
+        alert("Não foi possível conectar à API.");
+    } finally {
+        botaoCancelarViagem.disabled = false;
+    }
 });
 
 function formatarDataSaida(valor) {

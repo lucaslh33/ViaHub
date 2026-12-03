@@ -4,6 +4,9 @@ GO
 USE viahub_db
 GO
 
+select * from tblorganizador
+select * from tblviagem
+
 CREATE TABLE tblorganizador(
 id_organizador INT PRIMARY KEY IDENTITY(1,1),
 nome VARCHAR (100) NOT NULL,
