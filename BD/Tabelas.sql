@@ -65,3 +65,8 @@ GO
 
 SELECT id_viagem, destino, id_organizador, status_viagem
 FROM dbo.tblviagem;
+
+
+ALTER TABLE dbo.tblviagem
+ADD preco_por_pessoa DECIMAL(10, 2) NULL
+    CONSTRAINT CK_tblviagem_preco CHECK (preco_por_pessoa >= 0);

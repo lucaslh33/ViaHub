@@ -117,7 +117,40 @@ async function cadastrarViagem(evento) {
     if (!regrasViagem.comportaReservas(viagemEmEdicao, viagem.vagas)) {
       alert("A quantidade de poltronas precisa incluir todas as poltronas reservadas.");
       return;
-    }
+      }
+
+
+      const idViagem = viagemEmEdicao.idViagem;
+
+      if (!idViagem) {
+          alert("regarregue o painel para carregar o ID da viagem");
+          return;
+      }
+
+      botaoSalvarViagem.disabled = true;
+
+      try {
+          const resposta = await fetch(`/api/viagens/${idViagem}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                  destino: viagem.destino.trim(),
+                  dataViagem: viagem.saida,
+                  quantidadePoltrona: viagem.vagas,
+              }),
+          });
+
+          if (resposta.status !== 204) {
+              alert("Não foi possível salvar as alterações.");
+              return;
+          }
+      } catch (erro) {
+          console.error(erro);
+          alert("Não foi possível conectar à API.");
+          return;
+      } finally {
+          botaoSalvarViagem.disabled = false;
+      }
 
     Object.assign(viagemEmEdicao, viagem);
     mostrarPainelDaViagem();

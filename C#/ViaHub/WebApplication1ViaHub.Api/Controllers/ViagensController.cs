@@ -133,5 +133,42 @@ namespace WebApplication1ViaHub.Api.Controllers
             }
         }
 
+        [HttpPut("{idViagem:int}")]
+        public IActionResult EditarViagem(int idViagem, [FromBody] CriarViagemDto dados)
+        {
+            var idOrganizadorTexto = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(idOrganizadorTexto, out int idOrganizador) || idOrganizador <= 0)
+            {
+                return Unauthorized();
+            }
+
+            using var conexao = _conexao.CriarConexao();
+            {
+                using var comando = conexao.CreateCommand();
+                {
+                    comando.CommandText = """
+                        UPDATE dbo.tblviagem SET destino = @destino, data_viagem = @data_viagem, qtde_poltrona = @qtde_poltrona
+                        WHERE id_viagem = @id_viagem AND id_organizador = @id_organizador AND status_viagem = 'agendada';
+                        """;
+
+                    comando.Parameters.Add("@destino", SqlDbType.VarChar, 100).Value = dados.Destino.Trim();
+                    comando.Parameters.Add("@data_viagem", SqlDbType.DateTime2).Value = dados.DataViagem!.Value;
+                    comando.Parameters.Add("@qtde_poltrona", SqlDbType.Int).Value = dados.QuantidadePoltrona;
+                    comando.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
+
+                    conexao.Open();
+
+                    if (comando.ExecuteNonQuery() == 0)
+                    {
+                        return NotFound();
+                    }
+
+                    return NoContent();
+                }
+            }
+        }
+
     }
 }
