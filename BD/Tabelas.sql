@@ -56,3 +56,12 @@ CREATE UNIQUE INDEX uq_reserva_poltrona_ativa
 ON tblreserva(id_viagem, numero_poltrona)
 WHERE status_reserva = 'ativa';
 
+ALTER TABLE dbo.tblviagem
+ADD status_viagem VARCHAR(10) NOT NULL
+	CONSTRAINT Df_tblviagem_status DEFAULT ('agendada')
+	CONSTRAINT Ck_tblviagem_status
+		CHECK (status_viagem IN ('agendada', 'cancelada', 'realizada'));
+GO
+
+SELECT id_viagem, destino, id_organizador, status_viagem
+FROM dbo.tblviagem;
