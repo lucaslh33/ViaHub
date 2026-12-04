@@ -137,6 +137,7 @@ async function cadastrarViagem(evento) {
                   destino: viagem.destino.trim(),
                   dataViagem: viagem.saida,
                   quantidadePoltrona: viagem.vagas,
+                  precoPorPessoa: viagem.preco,
               }),
           });
 
@@ -164,7 +165,8 @@ async function cadastrarViagem(evento) {
               body: JSON.stringify({
                   destino: viagem.destino.trim(),
                   dataViagem: viagem.saida,
-                  quantidadePoltrona: viagem.vagas
+                  quantidadePoltrona: viagem.vagas,
+                  precoPorPessoa: viagem.preco,
               })
           });
           if (resposta.status !== 201) {
@@ -201,6 +203,7 @@ async function carregarViagensDoBanco() {
             destino: viagem.destino,
             saida: viagem.dataViagem,
             vagas: viagem.quantidadePoltrona,
+            preco: viagem.precoPorPessoa,
             status: "agendada",
         }));
         mostrarViagens();

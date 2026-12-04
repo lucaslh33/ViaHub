@@ -70,3 +70,12 @@ FROM dbo.tblviagem;
 ALTER TABLE dbo.tblviagem
 ADD preco_por_pessoa DECIMAL(10, 2) NULL
     CONSTRAINT CK_tblviagem_preco CHECK (preco_por_pessoa >= 0);
+
+ALTER TABLE dbo.tblviagem
+ADD data_termino DATETIME2 NULL;
+GO
+
+ALTER TABLE dbo.tblviagem
+ADD CONSTRAINT CK_tblviagem_termino
+CHECK (data_termino IS NULL OR data_termino > data_viagem);
+GO

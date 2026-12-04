@@ -10,8 +10,14 @@ namespace WebApplication1ViaHub.Api.DTOs
 
         [Required(ErrorMessage = "Informe a data da viagem!")]
         public DateTime? DataViagem { get; set; }
+        public DateTime? DataTermino { get; set; }
 
         [Range(1, int.MaxValue, ErrorMessage = "informe pelo menos uma poltrona.")]
         public int QuantidadePoltrona { get; set;}
+
+        [Range(typeof(decimal), "0", "99999999.99",
+            ParseLimitsInInvariantCulture = true,
+            ErrorMessage = "Informe um preço entre zero e R$ 99.999.999,99.")]
+        public decimal? PrecoPorPessoa { get; set; }
     }
 }

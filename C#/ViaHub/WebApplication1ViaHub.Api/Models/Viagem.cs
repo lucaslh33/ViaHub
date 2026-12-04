@@ -5,7 +5,9 @@ namespace WebApplication1ViaHub.Api.Models
         public int IdViagem { get; set; }
         public string Destino { get; set; } = string.Empty;
         public DateTime DataViagem { get; set; }
+        public DateTime? DataTermino { get; set; }
         public int QuantidadePoltrona { get; set; }
         public int IdOrganizador { get; set; }
+        public decimal? PrecoPorPessoa { get; set; }
     }
 }
