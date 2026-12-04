@@ -4,6 +4,17 @@ O ViaHub é uma aplicação web em desenvolvimento para organizadores de excurs�
 
 O projeto também é um exercício prático de desenvolvimento back-end com C#, ASP.NET Core e SQL Server.
 
+## Onde encontrar cada parte
+
+| Para | Abra |
+| --- | --- |
+| Configurar o banco e iniciar a API | [Como rodar localmente](#como-rodar-localmente) |
+| Consultar o esquema do SQL Server | [BD/Tabelas.sql](BD/Tabelas.sql) |
+| Encontrar as rotas, os dados de entrada e os modelos | [Projeto da API](C%23/ViaHub/WebApplication1ViaHub.Api/) |
+| Editar as telas, os estilos e os scripts | [wwwroot](C%23/ViaHub/WebApplication1ViaHub.Api/wwwroot/) |
+| Consultar os endpoints de autenticação | [Rotas de cadastro e sessão](#rotas-de-cadastro-e-sessão) |
+| Consultar requisitos e regras de negócio | [Documento de requisitos](Requisitos_ExcursaoPro.md) |
+
 ## Estado do projeto
 
 - **Cadastro e acesso:** telas de cadastro e login integradas à API, validação de dados, hash de senha e autenticação por cookie. O painel consulta a sessão ao abrir e oferece a opção de sair.
@@ -53,20 +64,7 @@ Você precisa do **SDK do .NET 10**, de uma instância do **SQL Server** e de um
 
 `/me` e `/logout` exigem autenticação.
 
-## Estrutura
-
-```text
-BD/                                             Script do SQL Server
-C#/ViaHub/WebApplication1ViaHub.Api/
-├── Controllers/                                Rotas e respostas da API
-├── DTOs/                                       Dados de entrada e validações
-├── Models/                                     Entidades da aplicação
-├── Data/                                       Criação das conexões com o banco
-└── wwwroot/                                    Telas, estilos e scripts
-```
-
-Os próximos passos estão no [documento de requisitos](Requisitos_ExcursaoPro.md).
-
 ## Licença
 
 [MIT](LICENSE)
+
