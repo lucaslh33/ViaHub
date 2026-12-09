@@ -6,6 +6,7 @@ using System.Security.Claims;
 using WebApplication1ViaHub.Api.Models;
 using System.Data;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Data.SqlClient;
 
 namespace WebApplication1ViaHub.Api.Controllers
 {
@@ -30,6 +31,10 @@ namespace WebApplication1ViaHub.Api.Controllers
                 return Unauthorized("Não foi possível identificar o organizador.");
             }
 
+            if (dados.Embarque.Trim().Length > 100 || dados.Paradas.Any(parada => string.IsNullOrWhiteSpace(parada) || parada.Trim().Length > 100)){
+                return BadRequest("Informe locais de até 100 caracteres. Remova as paradas vazias.");
+            } 
+
             var viagem = new Viagem
             {
                 Destino = dados.Destino,
@@ -43,25 +48,73 @@ namespace WebApplication1ViaHub.Api.Controllers
             {
                 using (var comando = conexao.CreateCommand())
                 {
-                    comando.CommandText = "INSERT INTO tblviagem (destino, data_viagem, qtde_poltrona, id_organizador, preco_por_pessoa) VALUES (@destino, @data_viagem, @qtde_poltrona, @id_organizador, @preco_por_pessoa)";
+                    comando.CommandText = "INSERT INTO dbo.tblviagem (destino, data_viagem, qtde_poltrona, id_organizador, preco_por_pessoa, data_termino) OUTPUT INSERTED.id_viagem VALUES (@destino, @data_viagem, @qtde_poltrona, @id_organizador, @preco_por_pessoa, @data_termino)";
 
                     comando.Parameters.Add("@destino", SqlDbType.VarChar, 100).Value = viagem.Destino;
                     comando.Parameters.Add("@data_viagem", SqlDbType.DateTime2).Value = viagem.DataViagem;
                     comando.Parameters.Add("@qtde_poltrona", SqlDbType.Int).Value = viagem.QuantidadePoltrona;
                     comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = viagem.IdOrganizador;
+                    comando.Parameters.Add("@data_termino", SqlDbType.DateTime2).Value = (object?)dados.DataTermino ?? DBNull.Value;
 
                     var parametroPreco = comando.Parameters.Add("@preco_por_pessoa", SqlDbType.Decimal);
                     parametroPreco.Precision = 10;
                     parametroPreco.Scale = 2;
                     parametroPreco.Value = (object?)dados.PrecoPorPessoa ?? DBNull.Value;
 
+                    if (dados.DataTermino is DateTime termino && dados.DataViagem is DateTime saida && termino <= saida){
+                        return BadRequest("O término da viagem precisa ser posterior à saída");
+                    }
+
                     conexao.Open();
-                    comando.ExecuteNonQuery();
+                    using var transacao = conexao.BeginTransaction();
+                    comando.Transaction = transacao;
+
+                    int idViagem = (int)comando.ExecuteScalar()!;
+
+
+                    GravarPontos(conexao, transacao, idViagem, dados);
+                    transacao.Commit();
                 }
             }
             
 
             return StatusCode(201, new { mensagem = "Viagem cadastrada!"});
+        }
+
+        private static void GravarPontos(
+            SqlConnection conexao,
+            SqlTransaction transacao,
+            int idViagem,
+            CriarViagemDto dados)
+        {
+            using var comandoPonto = conexao.CreateCommand();
+            comandoPonto.Transaction = transacao;
+            comandoPonto.CommandText = """
+                        INSERT INTO dbo.tblpViagem (local, tipo, data_hora_prevista, id_viagem, ordem) 
+                        VALUES (@local, @tipo, @data_hora_prevista, @id_viagem, @ordem);
+                        """;
+
+            comandoPonto.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+            var local = comandoPonto.Parameters.Add("@local", SqlDbType.VarChar, 100);
+            var tipo = comandoPonto.Parameters.Add("@tipo", SqlDbType.VarChar, 10);
+            var horario = comandoPonto.Parameters.Add("@data_hora_prevista", SqlDbType.DateTime2);
+            var ordem = comandoPonto.Parameters.Add("@ordem", SqlDbType.Int);
+
+            local.Value = dados.Embarque.Trim();
+            tipo.Value = "embarque";
+            horario.Value = dados.DataViagem!.Value;
+            ordem.Value = 0;
+            comandoPonto.ExecuteNonQuery();
+
+            tipo.Value = "parada";
+            horario.Value = DBNull.Value;
+
+            for (int i = 0; i < dados.Paradas.Count; i++)
+            {
+                local.Value = dados.Paradas[i].Trim();
+                ordem.Value = i + 1;
+                comandoPonto.ExecuteNonQuery();
+            }
         }
 
         [HttpGet]
@@ -80,27 +133,56 @@ namespace WebApplication1ViaHub.Api.Controllers
             {
                 using (var comando = conexao.CreateCommand())
                 {
-                    comando.CommandText = "SELECT id_viagem, destino, data_viagem, qtde_poltrona, preco_por_pessoa FROM tblviagem WHERE id_organizador = @id_organizador AND status_viagem = 'agendada'";
+                    comando.CommandText = """
+                        SELECT v.id_viagem, v.destino, v.data_viagem, v.qtde_poltrona, v.preco_por_pessoa, v.data_termino, p.tipo, p.local
+                        FROM dbo.tblviagem AS v
+                        LEFT JOIN dbo.tblpViagem AS p ON p.id_viagem = v.id_viagem
+                        WHERE v.id_organizador = @id_organizador AND v.status_viagem = 'agendada'
+                        ORDER BY v.id_viagem, p.ordem, p.id_pViagem;
+                        """;
 
                     comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = IdOrganizador;
 
+
+                    
                     conexao.Open();
                     using var leitor = comando.ExecuteReader();
 
                     int indicePreco = leitor.GetOrdinal("preco_por_pessoa");
+                    int dataTermino = leitor.GetOrdinal("data_termino");
+                    int indiceTipo = leitor.GetOrdinal("tipo");
+                    int indiceLocal = leitor.GetOrdinal("local");
+                    Viagem? viagem = null;
 
                     while (leitor.Read())
                     {
-                        var viagem = new Viagem {
-                            IdViagem = leitor.GetInt32(leitor.GetOrdinal("id_viagem")),
-                            Destino = leitor.GetString(leitor.GetOrdinal("destino")),
-                            DataViagem = leitor.GetDateTime(leitor.GetOrdinal("data_viagem")),
-                            QuantidadePoltrona = leitor.GetInt32(leitor.GetOrdinal("qtde_poltrona")),
-                            PrecoPorPessoa = leitor.IsDBNull(indicePreco) ? null : leitor.GetDecimal(indicePreco),
-                            IdOrganizador = IdOrganizador
-                        };
+                        int idViagem = leitor.GetInt32(leitor.GetOrdinal("id_viagem"));
 
-                        viagens.Add(viagem);
+                        if (viagem == null || viagem.IdViagem != idViagem)
+                        {
+                            viagem = new Viagem {
+                                IdViagem = idViagem,
+                                Destino = leitor.GetString(leitor.GetOrdinal("destino")),
+                                DataViagem = leitor.GetDateTime(leitor.GetOrdinal("data_viagem")),
+                                QuantidadePoltrona = leitor.GetInt32(leitor.GetOrdinal("qtde_poltrona")),
+                                DataTermino = leitor.IsDBNull(dataTermino) ? null: leitor.GetDateTime(dataTermino),
+                                PrecoPorPessoa = leitor.IsDBNull(indicePreco) ? null : leitor.GetDecimal(indicePreco),
+                                IdOrganizador = IdOrganizador
+                            };
+
+                            viagens.Add(viagem);
+                        }
+
+                        if (leitor.IsDBNull(indiceTipo))
+                            continue;
+
+                        string local = leitor.GetString(indiceLocal);
+
+                        if (leitor.GetString(indiceTipo) == "embarque")
+                            viagem.Embarque = local;
+
+                        else
+                            viagem.Paradas.Add(local);
                     }
                 }
             }
@@ -151,12 +233,18 @@ namespace WebApplication1ViaHub.Api.Controllers
                 return Unauthorized();
             }
 
+            if (dados.Embarque.Trim().Length > 100 || dados.Paradas is null || dados.Paradas.Any(parada => 
+            string.IsNullOrWhiteSpace(parada) || parada.Trim().Length > 100))
+            {
+                return BadRequest("Informe locais de até 100 caracteres. remova as paradas vazias.");
+            }
+
             using var conexao = _conexao.CriarConexao();
             {
                 using var comando = conexao.CreateCommand();
                 {
                     comando.CommandText = """
-                        UPDATE dbo.tblviagem SET destino = @destino, data_viagem = @data_viagem, qtde_poltrona = @qtde_poltrona, preco_por_pessoa = @preco_por_pessoa
+                        UPDATE dbo.tblviagem SET destino = @destino, data_viagem = @data_viagem, qtde_poltrona = @qtde_poltrona, preco_por_pessoa = @preco_por_pessoa, data_termino = @data_termino
                         WHERE id_viagem = @id_viagem AND id_organizador = @id_organizador AND status_viagem = 'agendada';
                         """;
 
@@ -165,18 +253,39 @@ namespace WebApplication1ViaHub.Api.Controllers
                     comando.Parameters.Add("@qtde_poltrona", SqlDbType.Int).Value = dados.QuantidadePoltrona;
                     comando.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
                     comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
+                    comando.Parameters.Add("@data_termino", SqlDbType.DateTime2).Value = (object?)dados.DataTermino ?? DBNull.Value;
 
                     var parametroPreco = comando.Parameters.Add("@preco_por_pessoa", SqlDbType.Decimal);
                     parametroPreco.Precision = 10;
                     parametroPreco.Scale = 2;
                     parametroPreco.Value = (object?)dados.PrecoPorPessoa ?? DBNull.Value;
 
+                    if (dados.DataTermino is DateTime termino && dados.DataViagem is DateTime saida && termino <= saida)
+                    {
+                        return BadRequest("O término da viagem precisa ser posterior à saída");
+                    }
+
                     conexao.Open();
+
+                    using var transacao = conexao.BeginTransaction();
+                    comando.Transaction = transacao;
 
                     if (comando.ExecuteNonQuery() == 0)
                     {
                         return NotFound();
                     }
+
+                    using var apagarPontos = conexao.CreateCommand();
+                    apagarPontos.Transaction = transacao;
+                    apagarPontos.CommandText = """
+                        DELETE FROM dbo.tblpViagem WHERE id_viagem = @id_viagem;
+                        """;
+                    apagarPontos.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+                    apagarPontos.ExecuteNonQuery();
+
+                    GravarPontos(conexao, transacao, idViagem, dados);
+
+                    transacao.Commit();
 
                     return NoContent();
                 }

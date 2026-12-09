@@ -15,6 +15,7 @@ let viagemAberta = null;
 const tituloDetalhes = document.getElementById("titulo_detalhes");
 const dataDetalhes = document.getElementById("data_detalhes");
 const saidaDetalhes = document.getElementById("saida_detalhes");
+const terminoDetalhes = document.getElementById("termino_detalhes");
 const precoDetalhes = document.getElementById("preco_detalhes");
 const barraOcupacaoDetalhes = document.getElementById("barra_ocupacao");
 const buscaPassageiro = document.getElementById("buscar_passageiro");
@@ -38,6 +39,29 @@ botaoEditarViagem.addEventListener("click", () => abrirFormularioViagem(viagemAb
 document.getElementById("fechar_modal_viagem").addEventListener("click", () => {
   modalViagem.close();
 });
+function adicionarContadorCaracteres(input) {
+    input.maxLength = 100;
+
+    const contador = document.createElement("small");
+    input.after(contador);
+
+    function atualizar() {
+        contador.textContent = `${input.value.length}/${input.maxLength}`;
+    }
+
+    input.addEventListener("input", atualizar);
+    atualizar();
+
+        return atualizar;
+}
+
+const atualizarContadorembarque = adicionarContadorCaracteres(
+    document.getElementById("embarque")
+);
+const atualizarContadorParada = adicionarContadorCaracteres(
+    document.getElementById("parada")
+);
+    
 
 function abrirFormularioViagem(viagem = null) {
   viagemEmEdicao = viagem;
@@ -57,7 +81,9 @@ function abrirFormularioViagem(viagem = null) {
     const [primeiraParada = "", ...outrasParadas] = viagem.paradas ?? [];
     document.getElementById("parada").value = primeiraParada;
     outrasParadas.forEach(adicionarCampoParada);
-  }
+    }
+    atualizarContadorembarque();
+    atualizarContadorParada();
 
   modalViagem.showModal();
 }
@@ -73,6 +99,7 @@ function adicionarCampoParada(valor = "") {
   input.value = valor;
 
   campo.append(input);
+  adicionarContadorCaracteres(input);
   paradasExtras.append(campo);
   return input;
 }
@@ -136,6 +163,9 @@ async function cadastrarViagem(evento) {
               body: JSON.stringify({
                   destino: viagem.destino.trim(),
                   dataViagem: viagem.saida,
+                  dataTermino: viagem.termino,
+                  embarque: viagem.embarque.trim(),
+                  paradas: viagem.paradas,
                   quantidadePoltrona: viagem.vagas,
                   precoPorPessoa: viagem.preco,
               }),
@@ -165,6 +195,9 @@ async function cadastrarViagem(evento) {
               body: JSON.stringify({
                   destino: viagem.destino.trim(),
                   dataViagem: viagem.saida,
+                  dataTermino: viagem.termino,
+                  embarque: viagem.embarque.trim(),
+                  paradas: viagem.paradas,
                   quantidadePoltrona: viagem.vagas,
                   precoPorPessoa: viagem.preco,
               })
@@ -201,7 +234,10 @@ async function carregarViagensDoBanco() {
         viagens = viagensDoBanco.map((viagem) => ({
             idViagem: viagem.idViagem,
             destino: viagem.destino,
+            embarque: viagem.embarque ?? "",
+            paradas: viagem.paradas ?? [],
             saida: viagem.dataViagem,
+            termino: viagem.dataTermino,
             vagas: viagem.quantidadePoltrona,
             preco: viagem.precoPorPessoa,
             status: "agendada",
@@ -373,15 +409,20 @@ function formatarNumeroPoltrona(numero) {
 }
 
 function mostrarPainelDaViagem() {
-  const { destino, saida, embarque, preco, vagas } = viagemAberta;
+  const { destino, saida, termino, embarque, preco, vagas } = viagemAberta;
   const { data, hora } = formatarDataSaida(saida);
 
   tituloDetalhes.textContent = destino;
   dataDetalhes.textContent = data;
   saidaDetalhes.textContent = `Saída às ${hora}`;
+    terminoDetalhes.hidden = !termino;
+    if (termino) {
+        const { data, hora } = formatarDataSaida(termino);
+        terminoDetalhes.textContent = `Término: ${data} às ${hora}`;
+    }
   precoDetalhes.hidden = !Number.isFinite(preco);
   if (!precoDetalhes.hidden) precoDetalhes.textContent = `${formatarPreco(preco)} por passageiro`;
-  embarqueDetalhes.textContent = `Embarque: ${embarque}`;
+    embarqueDetalhes.textContent = `Embarque: ${embarque || "Não informado"}`;
 
   const { ativas, disponiveis, pendentes, confirmadas, percentual } = regrasViagem.ocupacao(viagemAberta);
 

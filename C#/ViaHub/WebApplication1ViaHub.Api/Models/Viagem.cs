@@ -9,5 +9,7 @@ namespace WebApplication1ViaHub.Api.Models
         public int QuantidadePoltrona { get; set; }
         public int IdOrganizador { get; set; }
         public decimal? PrecoPorPessoa { get; set; }
+        public string? Embarque { get; set; }
+        public List<string> Paradas { get; set; } = new();
     }
 }

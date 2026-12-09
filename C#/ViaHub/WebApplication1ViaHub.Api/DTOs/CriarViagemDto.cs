@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 
 namespace WebApplication1ViaHub.Api.DTOs
@@ -8,6 +9,10 @@ namespace WebApplication1ViaHub.Api.DTOs
         [StringLength(100)]
         public string Destino { get; set; } = string.Empty;
 
+        [Required(ErrorMessage = "Informe o local de embarque.")]
+        public string Embarque { get; set; } = string.Empty;
+
+        public List<string> Paradas { get; set; } = new(); 
         [Required(ErrorMessage = "Informe a data da viagem!")]
         public DateTime? DataViagem { get; set; }
         public DateTime? DataTermino { get; set; }

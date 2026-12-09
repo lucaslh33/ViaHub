@@ -79,3 +79,10 @@ ALTER TABLE dbo.tblviagem
 ADD CONSTRAINT CK_tblviagem_termino
 CHECK (data_termino IS NULL OR data_termino > data_viagem);
 GO
+
+ALTER TABLE dbo.tblpViagem
+ALTER COLUMN data_hora_prevista DATETIME2 NULL;
+
+ALTER TABLE dbo.tblpviagem
+ADD ordem INT NOT NULL
+	CONSTRAINT DF_tblpViagem_ordem DEFAULT (0);
