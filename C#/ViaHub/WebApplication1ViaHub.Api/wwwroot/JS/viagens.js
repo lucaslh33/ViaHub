@@ -16,7 +16,7 @@ const regrasViagem = (() => {
   }
 
   function reservasAtivas(viagem) {
-    return (viagem.reservas ?? []).filter((reserva) => !reserva.canceladaEm);
+    return (viagem.reservas ?? []).filter((reserva) => !reserva.cancelada);
   }
 
   function comportaReservas(viagem, vagas) {
@@ -56,16 +56,16 @@ const regrasViagem = (() => {
   }
 
   function confirmarPagamento(reserva) {
-    if (reserva.canceladaEm || reserva.pagamentoConfirmadoEm) return false;
+    if (reserva.cancelada || reserva.pagamentoConfirmadoEm) return false;
 
     reserva.pagamentoConfirmadoEm = new Date().toISOString();
     return true;
   }
 
   function cancelarReserva(reserva) {
-    if (reserva.canceladaEm) return false;
+    if (reserva.cancelada) return false;
 
-    reserva.canceladaEm = new Date().toISOString();
+      reserva.cancelada = true;
     return true;
   }
 

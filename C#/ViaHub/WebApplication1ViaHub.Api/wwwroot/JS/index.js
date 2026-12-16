@@ -485,7 +485,7 @@ function mostrarPassageiros() {
   const filtro = filtrosPassageiros.querySelector('[aria-pressed="true"]').dataset.filtro;
   const reservas = viagemAberta.reservas ?? [];
   const filtradas = reservas.filter((reserva) => {
-    if (filtro === "canceladas" ? !reserva.canceladaEm : reserva.canceladaEm) return false;
+    if (filtro === "canceladas" ? !reserva.cancelada : reserva.cancelada) return false;
     if (filtro === "pendentes" && reserva.pagamentoConfirmadoEm) return false;
     if (filtro === "confirmados" && !reserva.pagamentoConfirmadoEm) return false;
 
@@ -520,7 +520,7 @@ function mostrarPassageiros() {
     acoes.className = "acoes_passageiro";
     const situacao = document.createElement("span");
     situacao.className = "selo_detalhes";
-    if (reserva.canceladaEm) {
+    if (reserva.cancelada) {
       situacao.textContent = "Cancelada";
     } else if (reserva.pagamentoConfirmadoEm) {
       situacao.classList.add("pagamento_confirmado");
@@ -528,13 +528,39 @@ function mostrarPassageiros() {
     } else {
       situacao.classList.add("pagamento_pendente");
       situacao.textContent = "Pendente";
-      acoes.append(criarAcaoReserva("Confirmar pagamento", () => {
-        atualizarReserva(reserva, regrasViagem.confirmarPagamento);
-      }));
+        acoes.append(criarAcaoReserva("Confirmar pagamento", async (evento) => {
+            const viagem = viagemAberta;
+            const botao = evento.currentTarget;
+            botao.disabled = true;
+
+            try {
+                const resposta = await fetch(
+                    `/api/viagens/${viagem.idViagem}/reservas/${reserva.idReserva}/confirmar-pagamento`,
+                    { method: "PATCH" }
+                );
+
+                if (!resposta.ok) {
+                    alert(`Não foi possível confirmar o pagamento. Código ${resposta.status}.`)
+                    return;
+                }
+
+                const { pagamentoConfirmadoEm } = await resposta.json();
+                reserva.pagamentoConfirmadoEm = pagamentoConfirmadoEm;
+
+                if (viagemAberta === viagem) {
+                    mostrarPainelDaViagem();
+                }
+            } catch (erro) {
+                console.error(erro);
+                alert("Não foi possível conectar à API.");
+            } finally {
+                botao.disabled = false;
+            }
+        }));
     }
     acoes.prepend(situacao);
 
-    if (!reserva.canceladaEm) {
+    if (!reserva.cancelada) {
         const cancelar = criarAcaoReserva("x", async (evento) => {
             const viagem = viagemAberta;
 

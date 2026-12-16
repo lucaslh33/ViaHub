@@ -86,3 +86,6 @@ ALTER COLUMN data_hora_prevista DATETIME2 NULL;
 ALTER TABLE dbo.tblpviagem
 ADD ordem INT NOT NULL
 	CONSTRAINT DF_tblpViagem_ordem DEFAULT (0);
+
+ALTER TABLE dbo.tblreserva
+ADD pagamento_confirmado_em DATETIME2 NULL;

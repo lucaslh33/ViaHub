@@ -395,10 +395,10 @@ namespace WebApplication1ViaHub.Api.Controllers
                 using var comando = conexao.CreateCommand();
                 {
                     comando.CommandText = """
-                        SELECT r.id_reserva, r.numero_poltrona, p.nome_passageiro, p.contato_passageiro
+                        SELECT r.id_reserva, r.numero_poltrona, p.nome_passageiro, p.contato_passageiro, r.status_reserva, r.pagamento_confirmado_em
                         FROM dbo.tblviagem AS v
                         LEFT JOIN dbo.tblreserva AS r
-                            ON r.id_viagem = v.id_viagem AND r.status_reserva = 'ativa'
+                            ON r.id_viagem = v.id_viagem
                         LEFT JOIN dbo.tblpassageiro AS p
                             ON p.id_passageiro = r.id_passageiro
                         WHERE v.id_viagem = @id_viagem
@@ -429,7 +429,11 @@ namespace WebApplication1ViaHub.Api.Controllers
                                 idReserva = leitor.GetInt32(0),
                                 poltrona = leitor.GetInt32(1),
                                 nome = leitor.GetString(2),
-                                telefone = leitor.GetString(3)
+                                telefone = leitor.GetString(3),
+                                cancelada = leitor.GetString(4) == "cancelada",
+                                pagamentoConfirmadoEm = leitor.IsDBNull(5)
+                                    ? (DateTime?)null
+                                    : DateTime.SpecifyKind(leitor.GetDateTime(5), DateTimeKind.Utc)
                             });
                         }
                     } while (leitor.Read());
@@ -475,6 +479,53 @@ namespace WebApplication1ViaHub.Api.Controllers
                         return NotFound("Reserva ativa não encontrada.");
                     }
                     return NoContent();
+                }
+            }
+            
+        }
+
+        [HttpPatch("{idViagem:int}/reservas/{idreserva:int}/confirmar-pagamento")]
+        public IActionResult ConfirmarPagamento(int idViagem, int idReserva)
+        {
+            var idOrganizadorTexto = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(idOrganizadorTexto, out int idOrganizador) || idOrganizador <= 0)
+            {
+                return Unauthorized();
+            }
+
+            using var conexao = _conexao.CriarConexao();
+            {
+                using var comando = conexao.CreateCommand();
+                {
+                    comando.CommandText = """
+                        UPDATE r
+                        SET pagamento_confirmado_em = COALESCE(
+                            r.pagamento_confirmado_em, SYSUTCDATETIME())
+                        OUTPUT INSERTED.pagamento_confirmado_em
+                        FROM dbo.tblreserva AS r
+                        INNER JOIN dbo.tblviagem AS v ON v.id_viagem = r.id_viagem
+                        WHERE r.id_reserva = @id_reserva
+                            AND r.id_viagem = @id_viagem
+                            AND v.id_organizador = @id_organizador
+                            AND r.status_reserva = 'ativa';
+                        """;
+
+                    comando.Parameters.Add("@id_reserva", SqlDbType.Int).Value = idReserva;
+                    comando.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
+
+                    conexao.Open();
+
+                    if (comando.ExecuteScalar() is not DateTime confirmadoEM)
+                    {
+                        return NotFound("Reserva ativa não encontrada.");
+                    }
+
+                    return Ok(new
+                    {
+                        pagamentoConfirmadoEm = DateTime.SpecifyKind(confirmadoEM, DateTimeKind.Utc)
+                    });
                 }
             }
             
