@@ -241,7 +241,9 @@ async function carregarViagensDoBanco() {
             vagas: viagem.quantidadePoltrona,
             preco: viagem.precoPorPessoa,
             status: "agendada",
+            quantidadeReservasAtivas: viagem.quantidadeReservasAtivas,
         }));
+        viagens = regrasViagem.viagensNaoEncerradas(viagens);
         mostrarViagens();
     } catch (erro){
         console.error(erro);
@@ -302,7 +304,9 @@ function mostrarViagens() {
     const horaCard = document.createElement("p");
     horaCard.textContent = `Saída às ${hora}`;
 
-    const reservadas = regrasViagem.reservasAtivas(viagem).length;
+      const reservadas = Array.isArray(viagem.reservas)
+          ? regrasViagem.reservasAtivas(viagem).length
+          : viagem.quantidadeReservasAtivas ?? 0;
     const vagasCard = document.createElement("div");
     vagasCard.className = "card_ocupacao";
 
@@ -321,7 +325,22 @@ function mostrarViagens() {
     detalhesViagem.textContent = "Abrir painel";
     detalhesViagem.className = "card_acao";
 
-    detalhesViagem.addEventListener("click", () => {
+      detalhesViagem.addEventListener("click", async () => {
+
+          try {
+              const resposta = await fetch(`/api/viagens/${viagem.idViagem}/reservas`, {
+                  cache: "no-store",
+              });
+              if (!resposta.ok) {
+                  throw new Error(`HTTP ${resposta.status}`);
+              }
+              viagem.reservas = await resposta.json();
+          } catch (erro) {
+              console.error(erro);
+              alert("Não foi possível carregar as reservas da viagem");
+              return;
+          }
+
       viagemAberta = viagem;
       buscaPassageiro.value = "";
       selecionarFiltro("ativas");
@@ -516,11 +535,39 @@ function mostrarPassageiros() {
     acoes.prepend(situacao);
 
     if (!reserva.canceladaEm) {
-      const cancelar = criarAcaoReserva("×", () => {
-        if (confirm(`Cancelar a reserva de ${reserva.nome} na poltrona ${reserva.poltrona}?`)) {
-          atualizarReserva(reserva, regrasViagem.cancelarReserva);
-        }
-      });
+        const cancelar = criarAcaoReserva("x", async (evento) => {
+            const viagem = viagemAberta;
+
+            if (!confirm(`Cancelar a reserva de ${reserva.nome} na poltrona ${reserva.poltrona}?`)) {
+                return;
+            }
+
+            const botao = evento.currentTarget;
+            botao.disabled = true;
+
+            try {
+                const resposta = await fetch(
+                    `/api/viagens/${viagem.idViagem}/reservas/${reserva.idReserva}/cancelar`,
+                    { method: "PATCH" }
+                );
+
+                if (resposta.status !== 204) {
+                    alert(`Não foi possível cancelar a reserva. Código ${resposta.status}.`);
+                    return;
+                }
+
+                if (viagemAberta === viagem) {
+                    atualizarReserva(reserva, regrasViagem.cancelarReserva);
+                }
+            } catch (erro) {
+                console.error(erro);
+                alert("Não foi possível conectar à API.");
+            } finally {
+                botao.disabled = false;
+            }
+        }); 
+
+
       cancelar.setAttribute("aria-label", `Cancelar reserva de ${reserva.nome}`);
       acoes.append(cancelar);
     }
@@ -602,29 +649,59 @@ function mostrarPoltronas(quantidade, reservas) {
   }
 }
 
-formReserva.addEventListener("submit", (evento) => {
-  evento.preventDefault();
+formReserva.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
 
-  if (!viagens.includes(viagemAberta) || poltronaSelecionada === null) {
-    alert("Abra uma viagem e selecione uma poltrona.");
-    return;
-  }
+    const viagem = viagemAberta;
+    const poltrona = poltronaSelecionada;
 
-  const dados = new FormData(formReserva);
-  const erroReserva = regrasViagem.reservarPoltrona(viagemAberta, poltronaSelecionada, {
-    nome: dados.get("nome"),
-    telefone: dados.get("telefone"),
-  });
+    if (!viagens.includes(viagem) || poltrona === null || !viagem?.idViagem) {
+        alert("Abra uma viagem salva e selecione uma poltrona.");
+        return;
+    }
 
-  if (erroReserva) {
-    alert(erroReserva);
-    return;
-  }
+    const dados = new FormData(formReserva);
+    const nome = String(dados.get("nome") ?? "").trim();
+    const telefone = String(dados.get("telefone") ?? "").trim();
 
-  armazenamentoViagens.salvar(viagens);
-  modalReserva.close();
-  poltronaSelecionada = null;
-  mostrarPainelDaViagem();
+    if (!nome || !telefone) {
+        alert("Preencha o nome e o telefone do passageiro.");
+        return;
+    }
+
+    const botao = evento.submitter;
+    if (botao) botao.disabled = true;
+
+    try {
+        const resposta = await fetch(`/api/viagens/${viagem.idViagem}/reservas`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nome, telefone, numeroPoltrona: poltrona }),
+        });
+
+        if (resposta.status === 409) {
+            alert("Essa poltrona já está reservada.");
+            return;
+        }
+
+        if (resposta.status !== 201) {
+            alert(`Não foi possível salvar a reserva. Código: ${resposta.status}.`);
+            return;
+        }
+
+        const { idReserva } = await resposta.json();
+        viagem.reservas ??= [];
+        viagem.reservas.push({ idReserva, poltrona, nome, telefone });
+
+        modalReserva.close();
+        poltronaSelecionada = null;
+        mostrarPainelDaViagem();
+    } catch (erro) {
+        console.error(erro);
+        alert("Não foi possível confirmar a reserva.");
+    } finally {
+        if (botao) botao.disabled = false;
+    }
 });
 
 function removerViagensEncerradas() {

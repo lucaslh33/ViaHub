@@ -11,5 +11,6 @@ namespace WebApplication1ViaHub.Api.Models
         public decimal? PrecoPorPessoa { get; set; }
         public string? Embarque { get; set; }
         public List<string> Paradas { get; set; } = new();
+        public int QuantidadeReservasAtivas { get; set; }
     }
 }
