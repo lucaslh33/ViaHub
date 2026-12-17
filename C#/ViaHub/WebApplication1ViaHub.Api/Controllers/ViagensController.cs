@@ -531,5 +531,72 @@ namespace WebApplication1ViaHub.Api.Controllers
             
         }
 
+        [HttpPatch("{idViagem:int}/reservas/{idReserva:int}/poltrona")]
+        public IActionResult TrocarPoltrona(int idViagem, int idReserva, [FromBody] TrocarPoltronaDto dados)
+        {
+            var idOrganizadorTexto = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(idOrganizadorTexto, out int idOrganizador) || idOrganizador <= 0)
+            {
+                return Unauthorized();
+            }
+
+            using var conexao = _conexao.CriarConexao();
+            conexao.Open();
+            using var transacao = conexao.BeginTransaction(IsolationLevel.RepeatableRead);
+
+            using var consultarViagem = conexao.CreateCommand();
+            consultarViagem.Transaction = transacao;
+            consultarViagem.CommandText = """
+                SELECT qtde_poltrona
+                FROM dbo.tblviagem
+                WHERE id_viagem = @id_viagem
+                    AND id_organizador = @id_organizador
+                    AND status_viagem = 'agendada';
+                """;
+
+            consultarViagem.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+            consultarViagem.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
+
+            if(consultarViagem.ExecuteScalar() is not int quantidadePoltronas)
+            {
+                return NotFound("Viagem agendada não encontrada.");
+            }
+
+            if (dados.NumeroPoltrona > quantidadePoltronas)
+            {
+                return BadRequest("Essa poltrona não existe na viagem");
+            }
+
+            using var atualizarReserva = conexao.CreateCommand();
+            atualizarReserva.Transaction = transacao;
+            atualizarReserva.CommandText = """
+                UPDATE dbo.tblreserva
+                SET numero_poltrona = @numero_poltrona
+                WHERE id_reserva = @id_reserva
+                    AND id_viagem = @id_viagem
+                    AND status_reserva = 'ativa';
+                """;
+
+            atualizarReserva.Parameters.Add("@numero_poltrona", SqlDbType.Int).Value = dados.NumeroPoltrona;
+            atualizarReserva.Parameters.Add("@id_reserva", SqlDbType.Int).Value = idReserva;
+            atualizarReserva.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+
+            try
+            {
+                if (atualizarReserva.ExecuteNonQuery() == 0)
+                {
+                    return NotFound("Reserva ativa não encontrada");
+                }
+
+                transacao.Commit();
+                return NoContent();
+            }
+            catch (SqlException erro) when (erro.Number is 2601 or 2627)
+            {
+                return Conflict("Essa poltrona já está reservada.");
+            }
+        }
+
     }
 }

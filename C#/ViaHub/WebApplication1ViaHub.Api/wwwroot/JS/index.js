@@ -30,6 +30,8 @@ const tituloReserva = document.getElementById("titulo_reserva");
 const formReserva = document.getElementById("form_reserva");
 
 let poltronaSelecionada = null;
+let reservaEmTroca = null;
+let trocaEmAndamento = false;
 let viagemEmEdicao = null;
 
 let viagens = [];
@@ -371,6 +373,7 @@ function voltarParaViagens() {
   painelDetalhes.hidden = true;
   painelLista.hidden = false;
   viagemAberta = null;
+  reservaEmTroca = null;
 }
 
 botaoVoltar.addEventListener("click", voltarParaViagens);
@@ -560,7 +563,22 @@ function mostrarPassageiros() {
     }
     acoes.prepend(situacao);
 
-    if (!reserva.cancelada) {
+      if (!reserva.cancelada) {
+          const textoTroca = reservaEmTroca === reserva
+              ? "Cancelar troca"
+              : "Trocar poltrona";
+
+          acoes.append(criarAcaoReserva(textoTroca, () => {
+              if (trocaEmAndamento) return;
+
+              reservaEmTroca = reservaEmTroca === reserva ? null : reserva;
+              mostrarPassageiros();
+
+              if (reservaEmTroca) {
+                  alert("Selecione uma poltrona livre no mapa.")
+              }
+          }));
+
         const cancelar = criarAcaoReserva("x", async (evento) => {
             const viagem = viagemAberta;
 
@@ -645,7 +663,13 @@ function mostrarPoltronas(quantidade, reservas) {
       `Poltrona ${numero}, ${ocupada ? "ocupada" : "livre"}`,
     );
 
-    botao.addEventListener("click", () => {
+    botao.addEventListener("click", async () => {
+        if (trocaEmAndamento) return;
+
+        if (reservaEmTroca) {
+            await trocarPoltrona(viagemAberta, reservaEmTroca, numero);
+            return
+        }
       poltronaSelecionada = numero;
       tituloReserva.textContent = `Reservar poltrona ${numero}`;
       formReserva.reset();
@@ -673,6 +697,43 @@ function mostrarPoltronas(quantidade, reservas) {
       mapaPoltronas.append(poltrona);
     }
   }
+}
+
+async function trocarPoltrona(viagem, reserva, numeroPoltrona) {
+    trocaEmAndamento = true;
+
+    try {
+        const resposta = await fetch(
+            `/api/viagens/${viagem.idViagem}/reservas/${reserva.idReserva}/poltrona`,
+            {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ numeroPoltrona }),
+            }
+        );
+
+        if (resposta.status === 409) {
+            alert("Essa poltrona já está reservada. Escolha outra.");
+            return;
+        }
+
+        if (resposta.status !== 204) {
+            alert(`Não foi possível trocar a poltrona. Código ${resposta.status}.`);
+            return;
+        }
+
+        reserva.poltrona = numeroPoltrona;
+
+        if (viagemAberta === viagem) {
+            reservaEmTroca = null;
+            mostrarPainelDaViagem();
+        }
+    } catch (erro) {
+        console.error(erro);
+        alert("Não foi possível conectar à API.");
+    } finally {
+        trocaEmAndamento = false;
+    }
 }
 
 formReserva.addEventListener("submit", async (evento) => {
