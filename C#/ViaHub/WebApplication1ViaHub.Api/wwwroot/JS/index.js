@@ -7,6 +7,7 @@ const botaoSalvarViagem = document.getElementById("salvar_viagem");
 const botaoEditarViagem = document.getElementById("editar_viagem");
 formViagem.addEventListener("submit", cadastrarViagem);
 const embarqueDetalhes = document.getElementById("embarque_detalhes");
+const paradasDetalhes = document.getElementById("paradas_detalhes");
 const painelDetalhes = document.getElementById("painel_detalhes");
 const painelLista = document.getElementById("painel_lista");
 const botaoVoltar = document.getElementById("voltar_viagens");
@@ -63,7 +64,7 @@ const atualizarContadorembarque = adicionarContadorCaracteres(
 const atualizarContadorParada = adicionarContadorCaracteres(
     document.getElementById("parada")
 );
-    
+
 
 function abrirFormularioViagem(viagem = null) {
   viagemEmEdicao = viagem;
@@ -222,7 +223,7 @@ async function cadastrarViagem(evento) {
 
   }
 
-  armazenamentoViagens.salvar(viagens);
+
   mostrarViagens();
   modalViagem.close();
 }
@@ -366,7 +367,10 @@ function mostrarViagens() {
       rodape.append(selo);
     }
 
-    card.append(cabecalho, dataCard, horaCard, vagasCard, rodape);
+    const horario = document.createElement("div");
+    horario.className = "card_horario";
+    horario.append(dataCard, horaCard);
+    card.append(cabecalho, horario, vagasCard, rodape);
     listaViagens.append(card);
   }
 }
@@ -434,7 +438,7 @@ function formatarNumeroPoltrona(numero) {
 }
 
 function mostrarPainelDaViagem() {
-  const { destino, saida, termino, embarque, preco, vagas } = viagemAberta;
+  const { destino, saida, termino, embarque, paradas = [], preco, vagas } = viagemAberta;
   const { data, hora } = formatarDataSaida(saida);
 
   tituloDetalhes.textContent = destino;
@@ -448,6 +452,7 @@ function mostrarPainelDaViagem() {
   precoDetalhes.hidden = !Number.isFinite(preco);
   if (!precoDetalhes.hidden) precoDetalhes.textContent = `${formatarPreco(preco)} por passageiro`;
     embarqueDetalhes.textContent = `Embarque: ${embarque || "Não informado"}`;
+  paradasDetalhes.textContent = paradas.length ? `Paradas: ${paradas.join(" \u2192 ")}` : "Paradas: Nenhuma cadastrada";
 
   const { ativas, disponiveis, pendentes, confirmadas, percentual } = regrasViagem.ocupacao(viagemAberta);
 
@@ -645,7 +650,7 @@ function atualizarReserva(reserva, acao) {
 
   if (!acao(reserva)) return;
 
-  armazenamentoViagens.salvar(viagens);
+
   mostrarPainelDaViagem();
   buscaPassageiro.focus();
 }
@@ -808,7 +813,7 @@ function removerViagensEncerradas() {
   if (restantes.length === viagens.length) return false;
 
   viagens = restantes;
-  armazenamentoViagens.salvar(viagens);
+
   return true;
 }
 

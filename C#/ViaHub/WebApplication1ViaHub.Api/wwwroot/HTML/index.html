@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../CSS/index.css">
+    <link rel="stylesheet" href="../CSS/index.css?v=5">
     <script src="../JS/sessao.js" defer></script>
     <title>ViaHub - Viagens</title>
   </head>
@@ -44,6 +44,7 @@
                 type="datetime-local"
                 name="data_viagem"
                 id="data_viagem"
+                max="9999-12-31T23:59"
                 required
               >
             </div>
@@ -53,6 +54,7 @@
                 type="datetime-local"
                 name="termino_viagem"
                 id="termino_viagem"
+                max="9999-12-31T23:59"
                 required
               >
             </div>
@@ -77,12 +79,15 @@
           </form>
         </dialog>
         <section id="painel_detalhes" aria-labelledby="titulo_detalhes" hidden>
-          <button type="button" id="voltar_viagens">← Todas as viagens</button>
+          <button type="button" id="voltar_viagens"><span aria-hidden="true">&larr;</span> Todas as viagens</button>
 
           <header class="bloco_detalhes resumo_viagem">
             <div class="cabecalho_detalhes">
               <h2 id="titulo_detalhes"></h2>
-              <button type="button" id="editar_viagem">Editar viagem</button>
+              <div class="acoes_detalhes">
+                <button type="button" id="editar_viagem">Editar viagem</button>
+                <button type="button" id="cancelar_viagem">Cancelar viagem</button>
+              </div>
             </div>
             <div class="dados_viagem">
               <p id="data_detalhes"></p>
@@ -90,7 +95,10 @@
               <p id="termino_detalhes" hidden></p>
               <p id="preco_detalhes" hidden></p>
             </div>
-            <p id="embarque_detalhes"></p>
+            <div class="dados_viagem">
+              <p id="embarque_detalhes"></p>
+              <p id="paradas_detalhes"></p>
+            </div>
           </header>
 
           <dl class="indicadores_viagem">
@@ -182,9 +190,6 @@
               <button type="submit" form="form_reserva">Salvar reserva</button>
             </form>
           </dialog>
-          <div class="acoes_detalhes">
-            <button type="button" id="cancelar_viagem">Cancelar viagem</button>
-          </div>
         </section>
 
         <section
@@ -195,8 +200,7 @@
         </section>
       </main>
     </div>
-    <script src="../JS/armazenamento.js"></script>
     <script src="../JS/viagens.js?v=2"></script>
-    <script src="../JS/index.js?v=9"></script>
+    <script src="../JS/index.js?v=11"></script>
   </body>
 </html>

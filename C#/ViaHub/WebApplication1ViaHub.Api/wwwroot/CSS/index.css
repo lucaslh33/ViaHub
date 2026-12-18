@@ -1,11 +1,12 @@
 :root{
-    --fundo: #f5f1e8;
+    --fundo: #f4f7f6;
+    --margem: clamp(16px, 3vw, 64px);
     --principal: #17443c;
     --destaque: #e8ae94;
     --texto: #17233a;
     --texto-secundario: #475569;
-    --borda: #ded8cc;
-    --azul: #174ec7;
+    --borda: #d9e3df;
+    --azul: #126454;
 }
 
 *{
@@ -22,15 +23,16 @@ body{
 
 #lista_viagens {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    gap: clamp(16px, 1.3vw, 24px);
 }
 
 .card_viagem{
     display: grid;
-    align-content: start;
-    gap: 12px;
-    padding: 20px;
+    grid-template-rows: 1fr auto auto auto;
+    gap: 18px;
+    padding: clamp(18px, 1.4vw, 26px);
+    box-shadow: 0 2px 5px rgb(23 68 60 / 4%);
     background: white;
     border: 1px solid var(--borda);
     border-radius: 14px;
@@ -43,7 +45,7 @@ body{
 }
 
 .card_viagem p {
-    color:var(--texto-secundario)
+    color: var(--texto-secundario);
 }
 
 button{
@@ -148,27 +150,19 @@ button.poltrona {
     display: grid;
     place-items: center;
     width: 100%;
-    min-height: 42px;
+    min-height: 44px;
+    font-weight: 650;
     padding: 0;
     border-color: var(--livre_borda);
     background: var(--livre_fundo);
-    font-size: 0.8125rem;
-}
-
-#cancelar_viagem {
-    color: #a12c2c;
+    font-size: 0.9375rem;
 }
 
 .painel_viahub {
-    width: calc(100% - 24px);
-    margin: 24px auto;
-    background: var(--fundo);
-    border: 1px solid var(--borda);
-    border-radius: 16px;
+    --largura: 2048px;
 }
 
 .topo_viahub {
-    border-radius: 15px 15px 0 0;
     background: var(--principal);
     color: white;
 }
@@ -178,16 +172,34 @@ button.poltrona {
     align-items: center;
     flex-wrap: wrap;
     gap: 14px;
-    width: 100%;
+    max-width: var(--largura);
     margin: 0 auto;
-    padding: 14px 16px;
+    padding: 10px var(--margem);
     font-size: 1.25rem;
     font-weight: 700;
 }
 
 .topo_conteudo h1 {
     margin: 0;
+    padding-left: 14px;
+    border-left: 1px solid #ffffff57;
     font-size: 1rem;
+    font-weight: 500;
+}
+
+.topo_conteudo button {
+    font-size: 0.9375rem;
+    padding: 9px 16px;
+}
+
+#sair {
+    background: transparent;
+    border-color: #ffffff70;
+    color: white;
+}
+
+#sair:hover {
+    background: #ffffff18;
 }
 
 .topo_conteudo #abrir_modal {
@@ -195,18 +207,33 @@ button.poltrona {
     background: white;
     border-color: white;
     color: var(--principal);
-    font-size: 0.875rem;
 }
 
 .painel_viahub main {
-    width: 100%;
-    margin: 0;
-    padding: 16px;
+    max-width: var(--largura);
+    margin-inline: auto;
+    padding: 12px var(--margem) 24px;
 }
 
-@media (max-width: 600px) {
-    #lista_viagens {
-        grid-template-columns: 1fr;
+#painel_lista {
+    padding-top: 12px;
+}
+
+.card_horario {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    justify-content: space-between;
+}
+
+.card_viagem:has(.selo_saida) {
+    border-top: 3px solid var(--principal);
+    padding-top: calc(clamp(18px, 1.4vw, 26px) - 2px);
+}
+
+@media (min-width: 1280px) {
+    #lista_viagens:has(> :nth-child(3):last-child) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
@@ -245,7 +272,8 @@ button.poltrona {
 }
 
 .card_cabecalho h3 {
-    font-size: 1.125rem;
+    font-size: 1.375rem;
+    overflow-wrap: anywhere;
 }
 
 .card_preco {
@@ -270,7 +298,7 @@ button.poltrona {
     --preenchimento_ocupacao: var(--principal);
     appearance: none;
     display: block;
-    width: min(100%, 240px);
+    width: 100%;
     height: 8px;
     border: 0;
     border-radius: 999px;
@@ -294,25 +322,19 @@ button.poltrona {
 }
 
 .card_viagem .card_acao {
-    padding: 4px 0;
+    padding: 9px 14px;
     border: 0;
-    background: transparent;
-    color: var(--principal);
-}
-
-body:has(#painel_detalhes:not([hidden])),
-.painel_viahub:has(#painel_detalhes:not([hidden])) {
-    background: #f5f7fa;
+    background: var(--principal);
+    color: white;
 }
 
 #painel_detalhes {
-    --borda_detalhes: #d7e1ed;
-    --azul_detalhes: #095edb;
-    --livre_fundo: #eef6ff;
-    --livre_borda: #a4c9fa;
+    --borda_detalhes: var(--borda);
+    --azul_detalhes: var(--azul);
+    --livre_fundo: #eef9f5;
+    --livre_borda: #9acdbd;
     --ocupada_fundo: #eef2f6;
-    max-width: 1180px;
-    margin-inline: auto;
+    --espaco: clamp(12px, 1vw, 20px);
 }
 
 .bloco_detalhes {
@@ -323,12 +345,56 @@ body:has(#painel_detalhes:not([hidden])),
     border-radius: 12px;
 }
 
+#voltar_viagens,
+#editar_viagem,
+#cancelar_viagem {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
+    box-shadow: 0 2px 4px rgb(23 68 60 / 9%);
+}
+
 #voltar_viagens {
-    padding: 6px 0;
-    border: 0;
-    background: transparent;
-    color: var(--texto-secundario);
-    font-size: 0.875rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--principal);
+    border-color: var(--azul);
+}
+
+#voltar_viagens span {
+    font-size: 1.375rem;
+    line-height: 1;
+}
+
+#voltar_viagens:hover {
+    background: #e5f6ee;
+}
+
+#editar_viagem {
+    color: white;
+    background: var(--azul);
+    border-color: var(--azul);
+}
+
+#editar_viagem:hover {
+    background: var(--principal);
+}
+
+#cancelar_viagem {
+    color: #a12028;
+    background: #fff2f2;
+    border-color: #b93840;
+}
+
+#cancelar_viagem:hover {
+    background: #ffe2e2;
+}
+
+#cancelar_viagem:focus-visible {
+    outline-color: #a12028;
 }
 
 .cabecalho_detalhes,
@@ -356,7 +422,7 @@ body:has(#painel_detalhes:not([hidden])),
 }
 
 .bloco_detalhes h3 {
-    font-size: 0.975rem;
+    font-size: 1.125rem;
 }
 
 .resumo_viagem {
@@ -370,17 +436,10 @@ body:has(#painel_detalhes:not([hidden])),
     color: var(--texto-secundario);
 }
 
-#editar_viagem {
-    padding: 7px 12px;
-    border-color: var(--borda_detalhes);
-    color: var(--texto);
-    font-size: 0.875rem;
-}
-
 .resumo_viagem,
 .indicadores_viagem,
 .grade_detalhes {
-    margin: 12px 0;
+    margin: var(--espaco) 0;
 }
 
 .indicadores_viagem {
@@ -397,7 +456,7 @@ body:has(#painel_detalhes:not([hidden])),
 
 .indicadores_viagem dt {
     color: var(--texto-secundario);
-    font-size: 0.8125rem;
+    font-size: 0.9375rem;
     overflow-wrap: anywhere;
 }
 
@@ -425,7 +484,7 @@ body:has(#painel_detalhes:not([hidden])),
 }
 
 .painel_ocupacao meter {
-    --trilho_ocupacao: #dcebff;
+    --trilho_ocupacao: #dcece6;
     --preenchimento_ocupacao: var(--azul_detalhes);
     width: 100%;
 }
@@ -437,12 +496,12 @@ body:has(#painel_detalhes:not([hidden])),
 
 .grade_detalhes {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3.4fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
 }
 
 .onibus {
-    max-width: 320px;
+    max-width: 510px;
     margin: 12px auto 0;
     padding: 10px;
     border: 1px solid var(--borda_detalhes);
@@ -500,12 +559,12 @@ body:has(#painel_detalhes:not([hidden])),
 
 .filtros_passageiros button,
 .selo_detalhes {
-    padding: 4px 8px;
+    padding: 6px 11px;
     border: 1px solid transparent;
     border-radius: 999px;
     background: #eef2f6;
     color: var(--texto-secundario);
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
 }
 
@@ -528,15 +587,15 @@ body:has(#painel_detalhes:not([hidden])),
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
-    padding: 8px;
+    gap: 12px;
+    padding: 12px;
     border: 1px solid var(--borda_detalhes);
     border-radius: 8px;
-    font-size: 0.875rem;
+    font-size: 1rem;
 }
 
 .numero_passageiro {
-    padding: 6px;
+    padding: 10px;
     border-radius: 6px;
     background: #edf2f8;
     font-size: 0.8125rem;
@@ -566,9 +625,9 @@ body:has(#painel_detalhes:not([hidden])),
 }
 
 .acoes_passageiro button {
-    padding: 4px 6px;
+    padding: 8px 10px;
     border-color: var(--borda_detalhes);
-    font-size: 0.75rem;
+    font-size: 0.875rem;
 }
 
 .acoes_passageiro button[aria-label] {
@@ -581,29 +640,72 @@ body:has(#painel_detalhes:not([hidden])),
 .acoes_detalhes {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+@media (min-width: 960px) and (pointer: fine) {
+    button.poltrona {
+        min-height: clamp(32px, 3.6vh, 42px);
+    }
+}
+
+@media (min-width: 960px) {
+    #painel_detalhes:not([hidden]) {
+        display: grid;
+        grid-template-columns: clamp(320px, 30%, 560px) minmax(0, 1fr);
+        grid-template-rows: auto auto max-content max-content minmax(0, 1fr);
+        gap: var(--espaco);
+        align-items: start;
+    }
+
+    #voltar_viagens, .resumo_viagem {
+        grid-column: 1 / -1;
+    }
+
+    .resumo_viagem, .indicadores_viagem {
+        margin: 0;
+    }
+
+    .grade_detalhes {
+        display: contents;
+    }
+
+    .grade_detalhes > section:first-child {
+        grid-column: 1;
+        grid-row: 3 / 6;
+    }
+
+    .indicadores_viagem, .painel_ocupacao, .grade_detalhes > section:last-child {
+        grid-column: 2;
+    }
 }
 
 @media (max-width: 780px) {
-    .grade_detalhes {
-        grid-template-columns: 1fr;
-    }
 
     .indicadores_viagem {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
-@media (max-width: 480px) {
+.grade_detalhes > section:last-child {
+    container-type: inline-size;
+}
+
+@container (max-width: 700px) {
     .passageiro {
         grid-template-columns: auto minmax(0, 1fr);
     }
 
     .acoes_passageiro {
-        grid-column: 2;
+        grid-column: 1 / -1;
     }
 }
 
 .card_rodape {
+    padding-top: 14px;
+    border-top: 1px solid var(--borda);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -639,4 +741,230 @@ button.poltrona:disabled {
     background: var(--principal);
     border-color: var(--principal);
     color: white;
+}
+
+/* Celulares */
+@media (max-width: 600px) {
+    :root {
+        --margem: clamp(10px, 3.5vw, 18px);
+        --fundo: #eff5f2;
+    }
+
+    body { font-family: system-ui, sans-serif; }
+    button { min-height: 44px; touch-action: manipulation; }
+    button:active:not(:disabled) { filter: brightness(.89); }
+    .painel_viahub main { padding-block: 8px calc(20px + env(safe-area-inset-bottom)); }
+
+    .topo_conteudo {
+        gap: 8px;
+        padding-block: 9px;
+        font-size: 1.2rem;
+    }
+
+    .topo_conteudo strong { letter-spacing: -.04em; }
+    .topo_conteudo h1 { padding-left: 8px; font-size: .875rem; }
+    .topo_conteudo button { padding: 8px 10px; font-size: .875rem; }
+    .topo_conteudo #abrir_modal { font-weight: 700; }
+    #sair { border-color: transparent; }
+
+    /* Bilhetes de viagem */
+    #painel_lista { padding-top: 8px; }
+    #lista_viagens { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .card_viagem {
+        --recuo: clamp(14px, 4.5vw, 22px);
+        min-width: 0;
+        gap: 14px;
+        padding: var(--recuo);
+        border-radius: 18px;
+        box-shadow: 0 4px 14px #17443c0d;
+    }
+
+    .card_viagem:has(.selo_saida) {
+        padding-top: calc(var(--recuo) - 2px);
+        background: linear-gradient(165deg, #e0f4eb, white 52%);
+    }
+
+    .card_cabecalho h3 { color: var(--principal); letter-spacing: -.025em; }
+    .card_preco { background: #dceee6; font-size: .9375rem; }
+    .card_horario { gap: 4px 12px; font-size: .9375rem; }
+    .card_horario p:last-child { color: var(--texto); font-weight: 650; }
+    .card_rodape {
+        position: relative;
+        border-top: 1px dashed #afc9bf;
+        padding-top: 14px;
+    }
+
+    .card_rodape::before, .card_rodape::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--fundo);
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+
+    .card_rodape::before { left: calc(-9px - var(--recuo)); }
+    .card_rodape::after { right: calc(-9px - var(--recuo)); }
+    .card_viagem .card_acao { flex: 1; border-radius: 10px; font-size: .9375rem; }
+    .card_viagem .selo_saida {
+        background: #ffedcd;
+        color: #784210;
+        font-size: .8125rem;
+        font-weight: 650;
+        border-radius: 8px;
+    }
+
+    /* Resumo e ocupacao */
+    #painel_detalhes { --espaco: 10px; }
+    #voltar_viagens {
+        padding: 6px 4px;
+        background: transparent;
+        box-shadow: none;
+        border: 0;
+    }
+
+    .bloco_detalhes { padding: 14px; border-radius: 15px; }
+    .resumo_viagem { margin-top: 2px; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+    .resumo_viagem .cabecalho_detalhes { display: contents; }
+    .resumo_viagem h2 { color: var(--principal); font-size: 1.5rem; }
+    .resumo_viagem .dados_viagem { gap: 5px 12px; line-height: 1.45; }
+    .resumo_viagem .dados_viagem:last-child {
+        display: grid;
+        background: #f0f7f4;
+        padding: 10px 12px;
+        border-radius: 10px;
+    }
+
+    #embarque_detalhes, #preco_detalhes { color: var(--principal); font-weight: 650; }
+    .resumo_viagem .acoes_detalhes { order: 1; gap: 8px; }
+    #editar_viagem, #cancelar_viagem {
+        flex: 1 1 116px;
+        padding: 8px 6px;
+        font-size: .875rem;
+        box-shadow: none;
+    }
+
+    .indicadores_viagem { gap: 8px; }
+    .indicadores_viagem > div { padding: 10px 12px; gap: 3px; }
+    .indicadores_viagem dt { font-size: .8125rem; line-height: 1.3; }
+    .indicadores_viagem dd { font-size: 1.375rem; font-variant-numeric: tabular-nums; }
+    .painel_ocupacao { padding-block: 12px; font-size: .8125rem; }
+    .painel_ocupacao .cabecalho_detalhes { gap: 4px; }
+
+    /* Mapa e passageiros */
+    .grade_detalhes { gap: 12px; }
+    .grade_detalhes > section:first-child { padding-inline: 10px; }
+    .onibus {
+        padding: 8px;
+        background: #f1f6f4;
+        border-radius: 20px 20px 12px 12px;
+    }
+
+    .frente_onibus { text-align: center; border-radius: 13px 13px 5px 5px; }
+    #mapa_poltronas {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) 7% repeat(2, minmax(0, 1fr));
+    }
+
+    #mapa_poltronas, .poltronas_fundo { gap: 5px; }
+    button.poltrona {
+        border-radius: 11px 11px 7px 7px;
+        border-bottom-width: 3px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+    }
+
+    #painel_detalhes {
+        --livre_borda: #80baa8;
+        --livre_fundo: #f5fffa;
+        --ocupada_fundo: #d8dfe3;
+    }
+
+    button.poltrona:disabled { color: #485561; border-color: #bcc6cd; opacity: 1; }
+    .legenda_poltronas { font-size: .875rem; }
+    #buscar_passageiro { min-height: 46px; font-size: 1rem; }
+    .filtros_passageiros {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        background: #eff3f2;
+        padding: 4px;
+        border-radius: 12px;
+    }
+
+    .filtros_passageiros button { width: 100%; border-radius: 9px; padding: 6px; }
+    .filtros_passageiros button[aria-pressed="false"] { background: transparent; }
+    #lista_passageiros { max-height: none; overflow: visible; gap: 10px; }
+    .passageiro { padding: 12px 0; border: 0; border-top: 1px solid var(--borda); border-radius: 0; }
+    .numero_passageiro { background: #e2f2eb; color: var(--principal); font-size: 1rem; }
+    .acoes_passageiro { gap: 8px; }
+    .acoes_passageiro .selo_detalhes { margin-right: auto; }
+    .acoes_passageiro button { flex: 1 1 auto; }
+    .acoes_passageiro button[aria-label] {
+        flex: 0 0 44px;
+        border-color: #efcaca;
+        background: #fff5f5;
+        font-size: 1.125rem;
+    }
+
+    /* Formularios deslizantes */
+    body:has(dialog[open]) { overflow: hidden; }
+    dialog {
+        width: 100%;
+        max-width: 100%;
+        max-height: 92vh;
+        max-height: 92dvh;
+        margin: auto 0 0;
+        padding: 20px var(--margem) 0;
+        border: 0;
+        border-radius: 22px 22px 0 0;
+        overscroll-behavior: contain;
+        scroll-padding-bottom: 100px;
+    }
+
+    dialog h2 { font-size: 1.3rem; color: var(--principal); }
+    #form_viagem, #form_reserva, .campo { grid-template-columns: minmax(0, 1fr); }
+    .campo { min-width: 0; font-weight: 600; font-size: .9375rem; }
+    .campo input {
+        min-width: 0;
+        max-width: 100%;
+        min-height: 46px;
+        font-size: 1rem;
+        font-weight: 400;
+        background: #f7faf9;
+        color: var(--texto);
+    }
+
+    .campo small { justify-self: end; font-weight: 400; color: var(--texto-secundario); }
+    #paradas_extras:empty { display: none; }
+    #paradas_extras:not(:empty) { display: grid; gap: 12px; }
+    #adicionar_parada { width: 100%; border-style: dashed; border-color: var(--azul); }
+    .acoes_reserva {
+        position: sticky;
+        bottom: 0;
+        margin-top: 0;
+        padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+        background: white;
+        border-top: 1px solid var(--borda);
+        gap: 8px;
+    }
+
+    .acoes_reserva button { flex: 1 1 115px; min-height: 48px; padding: 8px; font-size: .9375rem; }
+}
+
+@media (max-width: 370px) {
+    .topo_conteudo { gap: 5px; font-size: 1rem; }
+    .topo_conteudo h1 { font-size: .75rem; padding-left: 5px; }
+    .topo_conteudo button { padding-inline: 6px; font-size: .8125rem; }
+    .card_viagem .card_acao { padding-inline: 6px; }
+}
+
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: abrir-formulario 180ms ease-out; }
+    @keyframes abrir-formulario {
+        from { transform: translateY(28px); opacity: .4; }
+        to { transform: translateY(0); opacity: 1; }
+    }
 }

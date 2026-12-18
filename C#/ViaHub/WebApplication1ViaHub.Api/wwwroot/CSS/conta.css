@@ -122,3 +122,31 @@ a {
 #erro-login {
     color: #b91c1c;
 }
+
+@media (max-width: 600px) {
+    body {
+        grid-template-columns: minmax(0, 1fr);
+        padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+        font-family: system-ui, sans-serif;
+        background: linear-gradient(165deg, #17443c, #126454 32%, #eff5f2 32.1%);
+    }
+
+    main {
+        min-width: 0;
+        padding: clamp(20px, 6vw, 28px);
+        background: white;
+        border: 0;
+        border-radius: 22px;
+        box-shadow: 0 12px 34px #113f3521;
+    }
+
+    main > form, main > form > div { grid-template-columns: minmax(0, 1fr); }
+    input, button { font-size: 1rem; }
+    input { border-color: #b6cbc3; background: #f7faf9; }
+    input:focus { background: white; }
+    main > form > button { min-height: 50px; background: #126454; }
+    main > form > button:active { background: var(--principal); }
+    #regras-senha { line-height: 1.4; color: var(--texto-secundario); }
+    #erro-cadastro, #erro-login { color: #a12028; overflow-wrap: anywhere; }
+    main > form > p a { display: inline-block; padding: 12px 4px; }
+}
