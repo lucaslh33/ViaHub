@@ -165,6 +165,16 @@
                 WhatsApp
                 <input type="tel" name="telefone" required>
               </label>
+
+              <label class="campo" for="valor_reserva">
+                  Valor da reserva (R$)
+                  <input type="number"
+                         id="valor_reserva"
+                         name="valorReserva"
+                         min="0"
+                         max="99999999.99"
+                         step="0.01">
+              </label>
             </form>
 
             <form method="dialog" class="acoes_reserva">
@@ -187,6 +197,6 @@
     </div>
     <script src="../JS/armazenamento.js"></script>
     <script src="../JS/viagens.js?v=2"></script>
-    <script src="../JS/index.js?v=6"></script>
+    <script src="../JS/index.js?v=9"></script>
   </body>
 </html>

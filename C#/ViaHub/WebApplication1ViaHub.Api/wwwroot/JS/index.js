@@ -209,6 +209,9 @@ async function cadastrarViagem(evento) {
               return;
           }
 
+          const { idViagem } = await resposta.json();
+          viagem.idViagem = idViagem;
+
           viagens.push(viagem);
       } catch {
           alert("Não foi possível conectar à API.");
@@ -517,7 +520,12 @@ function mostrarPassageiros() {
     nome.textContent = reserva.nome;
     const telefone = document.createElement("span");
     telefone.textContent = reserva.telefone;
-    dados.append(nome, telefone);
+      dados.append(nome, telefone);
+      if (Number.isFinite(reserva.valorReserva)) {
+          const valor = document.createElement("span");
+          valor.textContent = `Valor da reserva: ${formatarPreco(reserva.valorReserva)}`;
+          dados.append(valor);
+      }
 
     const acoes = document.createElement("div");
     acoes.className = "acoes_passageiro";
@@ -672,7 +680,8 @@ function mostrarPoltronas(quantidade, reservas) {
         }
       poltronaSelecionada = numero;
       tituloReserva.textContent = `Reservar poltrona ${numero}`;
-      formReserva.reset();
+        formReserva.reset();
+        formReserva.elements.valorReserva.value = viagemAberta.preco ?? "";
       modalReserva.showModal();
     });
 
@@ -750,6 +759,8 @@ formReserva.addEventListener("submit", async (evento) => {
     const dados = new FormData(formReserva);
     const nome = String(dados.get("nome") ?? "").trim();
     const telefone = String(dados.get("telefone") ?? "").trim();
+    const campoValor = formReserva.elements.valorReserva;
+    const valorReserva = campoValor.value === "" ? null : campoValor.valueAsNumber;
 
     if (!nome || !telefone) {
         alert("Preencha o nome e o telefone do passageiro.");
@@ -763,7 +774,7 @@ formReserva.addEventListener("submit", async (evento) => {
         const resposta = await fetch(`/api/viagens/${viagem.idViagem}/reservas`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ nome, telefone, numeroPoltrona: poltrona }),
+            body: JSON.stringify({ nome, telefone, numeroPoltrona: poltrona, valorReserva }),
         });
 
         if (resposta.status === 409) {
@@ -776,9 +787,9 @@ formReserva.addEventListener("submit", async (evento) => {
             return;
         }
 
-        const { idReserva } = await resposta.json();
+        const { idReserva, valorReserva: valorSalvo } = await resposta.json();
         viagem.reservas ??= [];
-        viagem.reservas.push({ idReserva, poltrona, nome, telefone });
+        viagem.reservas.push({ idReserva, poltrona, nome, telefone, valorReserva: valorSalvo });
 
         modalReserva.close();
         poltronaSelecionada = null;

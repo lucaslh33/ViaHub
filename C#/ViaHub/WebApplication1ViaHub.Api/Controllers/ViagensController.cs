@@ -74,11 +74,12 @@ namespace WebApplication1ViaHub.Api.Controllers
 
                     GravarPontos(conexao, transacao, idViagem, dados);
                     transacao.Commit();
+
+                    return StatusCode(201, new { mensagem = "Viagem cadastrada!", idViagem });
                 }
             }
             
 
-            return StatusCode(201, new { mensagem = "Viagem cadastrada!"});
         }
 
         private static void GravarPontos(
@@ -311,7 +312,7 @@ namespace WebApplication1ViaHub.Api.Controllers
                 using var comando = conexao.CreateCommand();
                 {
                     comando.CommandText = """
-                        SELECT qtde_poltrona FROM dbo.tblviagem 
+                        SELECT qtde_poltrona, preco_por_pessoa FROM dbo.tblviagem 
                         WHERE id_viagem = @id_viagem AND id_organizador = @id_organizador AND status_viagem = 'agendada';
                         """;
 
@@ -325,14 +326,28 @@ namespace WebApplication1ViaHub.Api.Controllers
                         comando.Transaction = transacao;
                     }
 
-                    if (comando.ExecuteScalar() is not int quantidadepoltrona)
+                    int quantidadepoltrona;
+                    decimal? valorReserva = dados.valorReserva;
+
+                    using (var leitor = comando.ExecuteReader())
                     {
-                        return NotFound("Viagem agendada não encontrada");
+                        if (!leitor.Read())
+                        {
+                            return NotFound("Viagem não encontrada.");
+                        }
+
+                        quantidadepoltrona = leitor.GetInt32(0);
+
+                        if (!leitor.IsDBNull(1))
+                        {
+                            valorReserva ??= leitor.GetDecimal(1);
+                        }
                     }
-                    if (dados.NumeroPoltrona > quantidadepoltrona)
-                    {
-                        return BadRequest("Essa poltrona não existe na viagem.");
-                    }
+
+                        if (dados.NumeroPoltrona > quantidadepoltrona)
+                        {
+                            return BadRequest("Essa poltrona não existe na viagem.");
+                        }
 
                     string nome = dados.Nome.Trim();
                     string telefone = dados.Telefone.Trim();
@@ -355,19 +370,34 @@ namespace WebApplication1ViaHub.Api.Controllers
                         using var comandoReserva = conexao.CreateCommand();
                         comandoReserva.Transaction = transacao;
                         comandoReserva.CommandText = """
-                            INSERT INTO dbo.tblreserva (id_passageiro, id_viagem, numero_poltrona)
-                            OUTPUT INSERTED.id_reserva
-                            VALUES (@id_passageiro, @id_viagem, @numero_poltrona);
+                            INSERT INTO dbo.tblreserva (id_passageiro, id_viagem, numero_poltrona, valor_reserva)
+                            OUTPUT INSERTED.id_reserva, INSERTED.valor_reserva
+                            VALUES (@id_passageiro, @id_viagem, @numero_poltrona, @valor_reserva);
                             """;
 
                         comandoReserva.Parameters.Add("@id_passageiro", SqlDbType.Int).Value = idPassageiro;
                         comandoReserva.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
                         comandoReserva.Parameters.Add("@numero_poltrona", SqlDbType.Int).Value = dados.NumeroPoltrona;
 
-                        int idReserva = (int)comandoReserva.ExecuteScalar()!;
-                        transacao.Commit();
+                        var parametroValor = comandoReserva.Parameters.Add("@valor_reserva", SqlDbType.Decimal);
+                        parametroValor.Precision = 10;
+                        parametroValor.Scale = 2;
+                        parametroValor.Value = (object?)valorReserva ?? DBNull.Value;
 
-                        return StatusCode(201, new { idReserva });
+                        int idReserva;
+                        decimal? valorSalvo;
+
+                        using (var leitorReserva = comandoReserva.ExecuteReader())
+                        {
+                            leitorReserva.Read();
+                            idReserva = leitorReserva.GetInt32(0);
+                            valorSalvo = leitorReserva.IsDBNull(1)
+                                ? null
+                                : leitorReserva.GetDecimal(1);
+                        }
+
+                        transacao.Commit();
+                        return StatusCode(201, new { idReserva, valorReserva = valorSalvo });
                     }
                     catch (SqlException erro) when (erro.Number is 2601 or 2627)
                     {
@@ -395,7 +425,7 @@ namespace WebApplication1ViaHub.Api.Controllers
                 using var comando = conexao.CreateCommand();
                 {
                     comando.CommandText = """
-                        SELECT r.id_reserva, r.numero_poltrona, p.nome_passageiro, p.contato_passageiro, r.status_reserva, r.pagamento_confirmado_em
+                        SELECT r.id_reserva, r.numero_poltrona, p.nome_passageiro, p.contato_passageiro, r.status_reserva, r.pagamento_confirmado_em, r.valor_reserva
                         FROM dbo.tblviagem AS v
                         LEFT JOIN dbo.tblreserva AS r
                             ON r.id_viagem = v.id_viagem
@@ -433,7 +463,10 @@ namespace WebApplication1ViaHub.Api.Controllers
                                 cancelada = leitor.GetString(4) == "cancelada",
                                 pagamentoConfirmadoEm = leitor.IsDBNull(5)
                                     ? (DateTime?)null
-                                    : DateTime.SpecifyKind(leitor.GetDateTime(5), DateTimeKind.Utc)
+                                    : DateTime.SpecifyKind(leitor.GetDateTime(5), DateTimeKind.Utc),
+                                valorReserva = leitor.IsDBNull(6)
+                                    ? (decimal?)null
+                                    : leitor.GetDecimal(6)
                             });
                         }
                     } while (leitor.Read());

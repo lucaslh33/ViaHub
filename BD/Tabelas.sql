@@ -89,3 +89,7 @@ ADD ordem INT NOT NULL
 
 ALTER TABLE dbo.tblreserva
 ADD pagamento_confirmado_em DATETIME2 NULL;
+
+ALTER TABLE dbo.tblreserva
+ADD valor_reserva DECIMAL(10, 2) NULL
+    CONSTRAINT CK_tblreserva_valor CHECK (valor_reserva >= 0);
