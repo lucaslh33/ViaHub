@@ -7,6 +7,7 @@ using WebApplication1ViaHub.Api.Models;
 using System.Data;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Data.SqlClient;
+using WebApplication1ViaHub.Api.Validadores;
 
 namespace WebApplication1ViaHub.Api.Controllers
 {
@@ -31,9 +32,14 @@ namespace WebApplication1ViaHub.Api.Controllers
                 return Unauthorized("Não foi possível identificar o organizador.");
             }
 
-            if (dados.Embarque.Trim().Length > 100 || dados.Paradas.Any(parada => string.IsNullOrWhiteSpace(parada) || parada.Trim().Length > 100)){
-                return BadRequest("Informe locais de até 100 caracteres. Remova as paradas vazias.");
-            } 
+            var erro = ViagemValidador.Validar(dados);
+
+            if (erro is not  null)
+            {
+                return BadRequest(erro);
+            }
+
+            
 
             var viagem = new Viagem
             {
@@ -61,9 +67,7 @@ namespace WebApplication1ViaHub.Api.Controllers
                     parametroPreco.Scale = 2;
                     parametroPreco.Value = (object?)dados.PrecoPorPessoa ?? DBNull.Value;
 
-                    if (dados.DataTermino is DateTime termino && dados.DataViagem is DateTime saida && termino <= saida){
-                        return BadRequest("O término da viagem precisa ser posterior à saída");
-                    }
+                    
 
                     conexao.Open();
                     using var transacao = conexao.BeginTransaction();
@@ -238,11 +242,14 @@ namespace WebApplication1ViaHub.Api.Controllers
                 return Unauthorized();
             }
 
-            if (dados.Embarque.Trim().Length > 100 || dados.Paradas is null || dados.Paradas.Any(parada => 
-            string.IsNullOrWhiteSpace(parada) || parada.Trim().Length > 100))
+            var erro = ViagemValidador.Validar(dados);
+            
+            if (erro is not null)
             {
-                return BadRequest("Informe locais de até 100 caracteres. remova as paradas vazias.");
+                return BadRequest(erro);
             }
+
+            
 
             using var conexao = _conexao.CriarConexao();
             {
@@ -265,10 +272,7 @@ namespace WebApplication1ViaHub.Api.Controllers
                     parametroPreco.Scale = 2;
                     parametroPreco.Value = (object?)dados.PrecoPorPessoa ?? DBNull.Value;
 
-                    if (dados.DataTermino is DateTime termino && dados.DataViagem is DateTime saida && termino <= saida)
-                    {
-                        return BadRequest("O término da viagem precisa ser posterior à saída");
-                    }
+                
 
                     conexao.Open();
 

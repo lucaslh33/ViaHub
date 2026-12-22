@@ -93,3 +93,7 @@ ADD pagamento_confirmado_em DATETIME2 NULL;
 ALTER TABLE dbo.tblreserva
 ADD valor_reserva DECIMAL(10, 2) NULL
     CONSTRAINT CK_tblreserva_valor CHECK (valor_reserva >= 0);
+
+USE viahub_db;
+
+SELECT COL_LENGTH('dbo.tblreserva', 'valor_reserva') AS coluna;

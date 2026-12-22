@@ -11,10 +11,11 @@ namespace WebApplication1ViaHub.Api.DTOs
 
         [Required(ErrorMessage = "Informe o local de embarque.")]
         public string Embarque { get; set; } = string.Empty;
-
+        [Required]
         public List<string> Paradas { get; set; } = new(); 
         [Required(ErrorMessage = "Informe a data da viagem!")]
         public DateTime? DataViagem { get; set; }
+        [Required(ErrorMessage = "Informe a data de término da viagem!")]
         public DateTime? DataTermino { get; set; }
 
         [Range(1, int.MaxValue, ErrorMessage = "informe pelo menos uma poltrona.")]
