@@ -1,5 +1,6 @@
 using WebApplication1ViaHub.Api.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using WebApplication1ViaHub.Api.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
 builder.Services.AddScoped<Conexao>();
+builder.Services.AddScoped<ViagemRepository>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
