@@ -147,5 +147,74 @@ namespace WebApplication1ViaHub.Api.Repositories
                 }
             }
         }
+
+        public List<Viagem> Listar(int idOrganizador)
+        {
+            var viagens = new List<Viagem>();
+            using (var conexao = _conexao.CriarConexao())
+            {
+                using (var comando = conexao.CreateCommand())
+                {
+                    comando.CommandText = """
+                        SELECT v.id_viagem, v.destino, v.data_viagem, v.qtde_poltrona, v.preco_por_pessoa, v.data_termino, p.tipo, p.local,
+                        (SELECT COUNT(*) FROM dbo.tblreserva AS r WHERE r.id_viagem = v.id_viagem AND r.status_reserva = 'ativa') AS quantidade_reservas_ativas
+                        FROM dbo.tblviagem AS v
+                        LEFT JOIN dbo.tblpViagem AS p ON p.id_viagem = v.id_viagem
+                        WHERE v.id_organizador = @id_organizador AND v.status_viagem = 'agendada'
+                        AND (v.data_termino IS NULL OR v.data_termino > SYSDATETIME())
+                        ORDER BY v.id_viagem, p.ordem, p.id_pViagem;
+                        """;
+
+                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
+
+
+
+                    conexao.Open();
+                    using var leitor = comando.ExecuteReader();
+
+                    int indicePreco = leitor.GetOrdinal("preco_por_pessoa");
+                    int dataTermino = leitor.GetOrdinal("data_termino");
+                    int indiceTipo = leitor.GetOrdinal("tipo");
+                    int indiceLocal = leitor.GetOrdinal("local");
+                    Viagem? viagem = null;
+
+                    while (leitor.Read())
+                    {
+                        int idViagem = leitor.GetInt32(leitor.GetOrdinal("id_viagem"));
+
+                        if (viagem == null || viagem.IdViagem != idViagem)
+                        {
+                            viagem = new Viagem
+                            {
+                                IdViagem = idViagem,
+                                Destino = leitor.GetString(leitor.GetOrdinal("destino")),
+                                DataViagem = leitor.GetDateTime(leitor.GetOrdinal("data_viagem")),
+                                QuantidadePoltrona = leitor.GetInt32(leitor.GetOrdinal("qtde_poltrona")),
+                                DataTermino = leitor.IsDBNull(dataTermino) ? null : leitor.GetDateTime(dataTermino),
+                                PrecoPorPessoa = leitor.IsDBNull(indicePreco) ? null : leitor.GetDecimal(indicePreco),
+                                IdOrganizador = idOrganizador,
+                                QuantidadeReservasAtivas = leitor.GetInt32(
+                                    leitor.GetOrdinal("quantidade_reservas_ativas")),
+                            };
+
+                            viagens.Add(viagem);
+                        }
+
+                        if (leitor.IsDBNull(indiceTipo))
+                            continue;
+
+                        string local = leitor.GetString(indiceLocal);
+
+                        if (leitor.GetString(indiceTipo) == "embarque")
+                            viagem.Embarque = local;
+
+                        else
+                            viagem.Paradas.Add(local);
+                    }
+                }
+            }
+
+            return viagens;
+        }
     }
 }
