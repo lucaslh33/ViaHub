@@ -216,5 +216,32 @@ namespace WebApplication1ViaHub.Api.Repositories
 
             return viagens;
         }
+
+        public bool Cancelar(int idViagem, int idOrganizador)
+        {
+            using var conexao = _conexao.CriarConexao();
+            {
+                using var comando = conexao.CreateCommand();
+                {
+                    comando.CommandText = """
+                        UPDATE dbo.tblviagem
+                        SET status_viagem = 'cancelada'
+                        WHERE id_viagem = @id_viagem
+                            AND id_organizador = @id_organizador
+                            AND status_viagem = 'agendada';
+                        """;
+
+                    comando.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
+
+                    conexao.Open();
+
+                    if (comando.ExecuteNonQuery() == 0)
+                        return false;
+
+                    return true;
+                }
+            }
+        }
     }
 }

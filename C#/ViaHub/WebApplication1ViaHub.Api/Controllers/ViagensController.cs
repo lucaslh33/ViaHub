@@ -81,29 +81,14 @@ namespace WebApplication1ViaHub.Api.Controllers
             if (!int.TryParse(idOrganizadorTexto, out int idOrganizador) || idOrganizador <= 0)
                 return Unauthorized();
 
-            using var conexao = _conexao.CriarConexao();
+            bool cancelada = _viagemRepository.Cancelar(idViagem, idOrganizador);
+
+            if (!cancelada)
             {
-                using var comando = conexao.CreateCommand();
-                {
-                    comando.CommandText = """
-                        UPDATE dbo.tblviagem
-                        SET status_viagem = 'cancelada'
-                        WHERE id_viagem = @id_viagem
-                            AND id_organizador = @id_organizador
-                            AND status_viagem = 'agendada';
-                        """;
-
-                    comando.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
-                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
-
-                    conexao.Open();
-
-                    if (comando.ExecuteNonQuery() == 0)
-                      return NotFound();
-
-                    return NoContent();
-                }
+                return NotFound();
             }
+
+            return NoContent();
         }
 
         [HttpPut("{idViagem:int}")]
