@@ -18,8 +18,8 @@ O projeto também é um exercício prático de desenvolvimento back-end com C#, 
 ## Estado do projeto
 
 - **Cadastro e acesso:** telas de cadastro e login integradas à API, validação de dados, hash de senha e autenticação por cookie. O painel consulta a sessão ao abrir e oferece a opção de sair.
-- **Painel de viagens:** protótipo com cadastro e edição de viagens, mapa de poltronas, reservas e acompanhamento de pagamentos. Os dados desse painel ainda são salvos no `localStorage` do navegador.
-- **Em desenvolvimento:** criação e listagem de viagens no SQL Server, vinculadas ao organizador autenticado. O model e o DTO de criação já estão no repositório.
+- **Painel de viagens:** cadastro, listagem, edição e cancelamento de viagens, itinerários, mapa de poltronas, reservas e confirmação manual de pagamentos integrados à API. Os dados são persistidos no SQL Server, vinculados ao organizador autenticado. O armazenamento legado em `localStorage` foi removido.
+- **Em desenvolvimento:** refatoração do back-end com separação de responsabilidades e aplicação dos princípios SOLID, incluindo a extração do acesso ao banco de dados para repositórios.
 
 ## Tecnologias
 
