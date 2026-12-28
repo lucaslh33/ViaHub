@@ -199,5 +199,112 @@ namespace WebApplication1ViaHub.Api.Repositories
                 return ResultadoTrocaPoltrona.PoltronaOcupada;
             }
         }
+
+        public ResultadoCriacaoReserva Criar(int idViagem, int idOrganizador, CriarReservaDto dados)
+        {
+            using var conexao = _conexao.CriarConexao();
+            {
+                using var comando = conexao.CreateCommand();
+                {
+                    comando.CommandText = """
+                        SELECT qtde_poltrona, preco_por_pessoa FROM dbo.tblviagem 
+                        WHERE id_viagem = @id_viagem AND id_organizador = @id_organizador AND status_viagem = 'agendada';
+                        """;
+
+                    comando.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
+
+                    conexao.Open();
+
+                    using var transacao = conexao.BeginTransaction(IsolationLevel.RepeatableRead);
+                    {
+                        comando.Transaction = transacao;
+                    }
+
+                    int quantidadepoltrona;
+                    decimal? valorReserva = dados.valorReserva;
+
+                    using (var leitor = comando.ExecuteReader())
+                    {
+                        if (!leitor.Read())
+                        {
+                            return new ResultadoCriacaoReserva(StatusCriacaoReserva.ViagemNaoEncontrada);
+                        }
+
+                        quantidadepoltrona = leitor.GetInt32(0);
+
+                        if (!leitor.IsDBNull(1))
+                        {
+                            valorReserva ??= leitor.GetDecimal(1);
+                        }
+                    }
+
+                    if (dados.NumeroPoltrona > quantidadepoltrona)
+                    {
+                        return new ResultadoCriacaoReserva(StatusCriacaoReserva.PoltronaInvalida);
+                    }
+
+                    string nome = dados.Nome.Trim();
+                    string telefone = dados.Telefone.Trim();
+
+                    try
+                    {
+                        using var comandoPassageiro = conexao.CreateCommand();
+                        comandoPassageiro.Transaction = transacao;
+                        comandoPassageiro.CommandText = """
+                            INSERT INTO dbo.tblpassageiro (nome_passageiro, contato_passageiro)
+                            OUTPUT INSERTED.id_passageiro
+                            VALUES (@nome, @telefone);
+                            """;
+
+                        comandoPassageiro.Parameters.Add("@nome", SqlDbType.VarChar, -1).Value = nome;
+                        comandoPassageiro.Parameters.Add("@telefone", SqlDbType.VarChar, -1).Value = telefone;
+
+                        int idPassageiro = (int)comandoPassageiro.ExecuteScalar()!;
+
+                        using var comandoReserva = conexao.CreateCommand();
+                        comandoReserva.Transaction = transacao;
+                        comandoReserva.CommandText = """
+                            INSERT INTO dbo.tblreserva (id_passageiro, id_viagem, numero_poltrona, valor_reserva)
+                            OUTPUT INSERTED.id_reserva, INSERTED.valor_reserva
+                            VALUES (@id_passageiro, @id_viagem, @numero_poltrona, @valor_reserva);
+                            """;
+
+                        comandoReserva.Parameters.Add("@id_passageiro", SqlDbType.Int).Value = idPassageiro;
+                        comandoReserva.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+                        comandoReserva.Parameters.Add("@numero_poltrona", SqlDbType.Int).Value = dados.NumeroPoltrona;
+
+                        var parametroValor = comandoReserva.Parameters.Add("@valor_reserva", SqlDbType.Decimal);
+                        parametroValor.Precision = 10;
+                        parametroValor.Scale = 2;
+                        parametroValor.Value = (object?)valorReserva ?? DBNull.Value;
+
+                        int idReserva;
+                        decimal? valorSalvo;
+
+                        using (var leitorReserva = comandoReserva.ExecuteReader())
+                        {
+                            leitorReserva.Read();
+                            idReserva = leitorReserva.GetInt32(0);
+                            valorSalvo = leitorReserva.IsDBNull(1)
+                                ? null
+                                : leitorReserva.GetDecimal(1);
+                        }
+
+                        transacao.Commit();
+                        return new ResultadoCriacaoReserva(
+                            StatusCriacaoReserva.Sucesso, idReserva, valorSalvo);
+                    }
+                    catch (SqlException erro) when (erro.Number is 2601 or 2627)
+                    {
+                        return new ResultadoCriacaoReserva(StatusCriacaoReserva.PoltronaOcupada);
+                    }
+                    catch (SqlException erro) when (erro.Number is 8152 or 2628)
+                    {
+                        return new ResultadoCriacaoReserva(StatusCriacaoReserva.DadosInvalidos);
+                    }
+                }
+            }
+        }
     }
 }

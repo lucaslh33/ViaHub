@@ -1,12 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using WebApplication1ViaHub.Api.Data;
 using WebApplication1ViaHub.Api.DTOs;
 using System.Security.Claims;
 using WebApplication1ViaHub.Api.Models;
-using System.Data;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.Data.SqlClient;
 using WebApplication1ViaHub.Api.Validadores;
 using WebApplication1ViaHub.Api.Repositories;
 
@@ -17,12 +13,13 @@ namespace WebApplication1ViaHub.Api.Controllers
     [Authorize]
     public class ViagensController : ControllerBase
     {
-        private readonly Conexao _conexao;
         private readonly ViagemRepository _viagemRepository;
         private readonly ReservaRepository _reservaRepository;
-        public ViagensController (Conexao conexao, ViagemRepository viagemRepository, ReservaRepository reservaRepository)
+
+        public ViagensController(
+            ViagemRepository viagemRepository,
+            ReservaRepository reservaRepository)
         {
-            _conexao = conexao;
             _viagemRepository = viagemRepository;
             _reservaRepository = reservaRepository;
         }
@@ -132,108 +129,32 @@ namespace WebApplication1ViaHub.Api.Controllers
                 return Unauthorized();
             }
 
-            using var conexao = _conexao.CriarConexao(); 
-            {
-                using var comando = conexao.CreateCommand();
+            var resultado = _reservaRepository.Criar(
+                idViagem, idOrganizador, dados);
+
+                return resultado.Status switch
                 {
-                    comando.CommandText = """
-                        SELECT qtde_poltrona, preco_por_pessoa FROM dbo.tblviagem 
-                        WHERE id_viagem = @id_viagem AND id_organizador = @id_organizador AND status_viagem = 'agendada';
-                        """;
-
-                    comando.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
-                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value= idOrganizador;
-
-                    conexao.Open();
-
-                    using var transacao = conexao.BeginTransaction(IsolationLevel.RepeatableRead);
-                    {
-                        comando.Transaction = transacao;
-                    }
-
-                    int quantidadepoltrona;
-                    decimal? valorReserva = dados.valorReserva;
-
-                    using (var leitor = comando.ExecuteReader())
-                    {
-                        if (!leitor.Read())
+                    StatusCriacaoReserva.Sucesso =>
+                        StatusCode(201, new
                         {
-                            return NotFound("Viagem não encontrada.");
-                        }
+                            idReserva = resultado.IdReserva,
+                            valorReserva = resultado.ValorReserva
+                        }),
 
-                        quantidadepoltrona = leitor.GetInt32(0);
+                    StatusCriacaoReserva.ViagemNaoEncontrada =>
+                        NotFound("Viagem não encontrada."),
 
-                        if (!leitor.IsDBNull(1))
-                        {
-                            valorReserva ??= leitor.GetDecimal(1);
-                        }
-                    }
+                    StatusCriacaoReserva.PoltronaInvalida =>
+                        BadRequest("Essa poltrona não existe na viagem."),
 
-                        if (dados.NumeroPoltrona > quantidadepoltrona)
-                        {
-                            return BadRequest("Essa poltrona não existe na viagem.");
-                        }
+                    StatusCriacaoReserva.PoltronaOcupada =>
+                        Conflict("Essa poltrona já está reservada."),
 
-                    string nome = dados.Nome.Trim();
-                    string telefone = dados.Telefone.Trim();
+                    StatusCriacaoReserva.DadosInvalidos =>
+                        BadRequest("O nome ou o telefone excede o tamanho aceito pelo banco."),
 
-                    try
-                    {
-                        using var comandoPassageiro = conexao.CreateCommand();
-                        comandoPassageiro.Transaction = transacao;
-                        comandoPassageiro.CommandText = """
-                            INSERT INTO dbo.tblpassageiro (nome_passageiro, contato_passageiro)
-                            OUTPUT INSERTED.id_passageiro
-                            VALUES (@nome, @telefone);
-                            """;
-
-                        comandoPassageiro.Parameters.Add("@nome", SqlDbType.VarChar, -1).Value = nome;
-                        comandoPassageiro.Parameters.Add("@telefone", SqlDbType.VarChar, -1).Value = telefone;
-
-                        int idPassageiro = (int)comandoPassageiro.ExecuteScalar()!;
-
-                        using var comandoReserva = conexao.CreateCommand();
-                        comandoReserva.Transaction = transacao;
-                        comandoReserva.CommandText = """
-                            INSERT INTO dbo.tblreserva (id_passageiro, id_viagem, numero_poltrona, valor_reserva)
-                            OUTPUT INSERTED.id_reserva, INSERTED.valor_reserva
-                            VALUES (@id_passageiro, @id_viagem, @numero_poltrona, @valor_reserva);
-                            """;
-
-                        comandoReserva.Parameters.Add("@id_passageiro", SqlDbType.Int).Value = idPassageiro;
-                        comandoReserva.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
-                        comandoReserva.Parameters.Add("@numero_poltrona", SqlDbType.Int).Value = dados.NumeroPoltrona;
-
-                        var parametroValor = comandoReserva.Parameters.Add("@valor_reserva", SqlDbType.Decimal);
-                        parametroValor.Precision = 10;
-                        parametroValor.Scale = 2;
-                        parametroValor.Value = (object?)valorReserva ?? DBNull.Value;
-
-                        int idReserva;
-                        decimal? valorSalvo;
-
-                        using (var leitorReserva = comandoReserva.ExecuteReader())
-                        {
-                            leitorReserva.Read();
-                            idReserva = leitorReserva.GetInt32(0);
-                            valorSalvo = leitorReserva.IsDBNull(1)
-                                ? null
-                                : leitorReserva.GetDecimal(1);
-                        }
-
-                        transacao.Commit();
-                        return StatusCode(201, new { idReserva, valorReserva = valorSalvo });
-                    }
-                    catch (SqlException erro) when (erro.Number is 2601 or 2627)
-                    {
-                        return Conflict("Essa poltrona já está reservada.");
-                    }
-                    catch (SqlException erro) when (erro.Number is 8152 or 2628)
-                    {
-                        return BadRequest("O nome ou o telefone excede o tamanho aceito pelo banco");
-                    }
-                }
-            }
+                    _ => StatusCode(500)
+                };
         }
 
         [HttpGet("{idViagem:int}/reservas")]
