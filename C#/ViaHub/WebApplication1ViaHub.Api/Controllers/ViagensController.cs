@@ -284,40 +284,15 @@ namespace WebApplication1ViaHub.Api.Controllers
                 return Unauthorized();
             }
 
-            using var conexao = _conexao.CriarConexao();
+            var pagamentoConfirmadoEm = _reservaRepository.ConfirmarPagamento(
+                idViagem, idReserva, idOrganizador);
+            
+            if(pagamentoConfirmadoEm is null)
             {
-                using var comando = conexao.CreateCommand();
-                {
-                    comando.CommandText = """
-                        UPDATE r
-                        SET pagamento_confirmado_em = COALESCE(
-                            r.pagamento_confirmado_em, SYSUTCDATETIME())
-                        OUTPUT INSERTED.pagamento_confirmado_em
-                        FROM dbo.tblreserva AS r
-                        INNER JOIN dbo.tblviagem AS v ON v.id_viagem = r.id_viagem
-                        WHERE r.id_reserva = @id_reserva
-                            AND r.id_viagem = @id_viagem
-                            AND v.id_organizador = @id_organizador
-                            AND r.status_reserva = 'ativa';
-                        """;
-
-                    comando.Parameters.Add("@id_reserva", SqlDbType.Int).Value = idReserva;
-                    comando.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
-                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
-
-                    conexao.Open();
-
-                    if (comando.ExecuteScalar() is not DateTime confirmadoEM)
-                    {
-                        return NotFound("Reserva ativa não encontrada.");
-                    }
-
-                    return Ok(new
-                    {
-                        pagamentoConfirmadoEm = DateTime.SpecifyKind(confirmadoEM, DateTimeKind.Utc)
-                    });
-                }
+                return NotFound("Reserva ativa não encontrada.");
             }
+
+            return Ok(new {pagamentoConfirmadoEm});
             
         }
 
