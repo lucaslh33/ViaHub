@@ -71,5 +71,37 @@ namespace WebApplication1ViaHub.Api.Repositories
                 }
             }
         }
+
+        public bool Cancelar(int idViagem, int idReserva, int idOrganizador)
+        {
+            using var conexao = _conexao.CriarConexao();
+            {
+                using var comando = conexao.CreateCommand();
+                {
+                    comando.CommandText = """
+                        UPDATE r
+                        SET status_reserva = 'cancelada'
+                        FROM dbo.tblreserva AS r
+                        INNER JOIN dbo.tblviagem AS v ON v.id_viagem = r.id_viagem
+                        WHERE r.id_reserva = @id_reserva
+                            AND r.id_viagem = @id_viagem
+                            AND v.id_organizador = @id_organizador
+                            AND r.status_reserva = 'ativa';
+                        """;
+
+                    comando.Parameters.Add("@id_reserva", SqlDbType.Int).Value = idReserva;
+                    comando.Parameters.Add("@id_viagem", SqlDbType.Int).Value = idViagem;
+                    comando.Parameters.Add("@id_organizador", SqlDbType.Int).Value = idOrganizador;
+
+                    conexao.Open();
+
+                    if (comando.ExecuteNonQuery() == 0)
+                    {
+                        return false;
+                    }
+                    return true;
+                }
+            }
+        }
     }
 }
