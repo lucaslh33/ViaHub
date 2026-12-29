@@ -4,7 +4,7 @@ using WebApplication1ViaHub.Api.DTOs;
 using System.Security.Claims;
 using WebApplication1ViaHub.Api.Models;
 using WebApplication1ViaHub.Api.Validadores;
-using WebApplication1ViaHub.Api.Repositories;
+using WebApplication1ViaHub.Api.Interfaces;
 
 namespace WebApplication1ViaHub.Api.Controllers
 {
@@ -13,12 +13,12 @@ namespace WebApplication1ViaHub.Api.Controllers
     [Authorize]
     public class ViagensController : ControllerBase
     {
-        private readonly ViagemRepository _viagemRepository;
-        private readonly ReservaRepository _reservaRepository;
+        private readonly IViagemRepository _viagemRepository;
+        private readonly IReservaRepository _reservaRepository;
 
         public ViagensController(
-            ViagemRepository viagemRepository,
-            ReservaRepository reservaRepository)
+            IViagemRepository viagemRepository,
+            IReservaRepository reservaRepository)
         {
             _viagemRepository = viagemRepository;
             _reservaRepository = reservaRepository;

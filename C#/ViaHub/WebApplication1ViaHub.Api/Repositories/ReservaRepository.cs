@@ -3,10 +3,11 @@ using System.Data;
 using WebApplication1ViaHub.Api.Data;
 using WebApplication1ViaHub.Api.DTOs;
 using WebApplication1ViaHub.Api.Models;
+using WebApplication1ViaHub.Api.Interfaces;
 
 namespace WebApplication1ViaHub.Api.Repositories
 {
-    public class ReservaRepository
+    public class ReservaRepository : IReservaRepository
     {
         private readonly Conexao _conexao;
 

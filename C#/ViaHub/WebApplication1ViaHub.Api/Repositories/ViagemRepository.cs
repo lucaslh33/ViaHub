@@ -3,10 +3,11 @@ using Microsoft.Data.SqlClient;
 using System.Data;
 using WebApplication1ViaHub.Api.DTOs;
 using WebApplication1ViaHub.Api.Models;
+using WebApplication1ViaHub.Api.Interfaces;
 
 namespace WebApplication1ViaHub.Api.Repositories
 {
-    public class ViagemRepository
+    public class ViagemRepository : IViagemRepository
     {
         private readonly Conexao _conexao;
 
