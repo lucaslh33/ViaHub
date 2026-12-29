@@ -1,13 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using WebApplication1ViaHub.Api.DTOs;
-using Microsoft.AspNetCore.Identity;
-using WebApplication1ViaHub.Api.Models;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
+using WebApplication1ViaHub.Api.DTOs;
 using WebApplication1ViaHub.Api.Interfaces;
+
 
 namespace WebApplication1ViaHub.Api.Controllers
 {
@@ -15,27 +14,21 @@ namespace WebApplication1ViaHub.Api.Controllers
     [Route("api/organizadores")]
     public class OrganizadoresController : ControllerBase
     {
-        private readonly IOrganizadorRepository _organizadorRepository;
-        public OrganizadoresController(IOrganizadorRepository organizadorRepository)
+        private readonly IOrganizadorService _organizadorService;
+
+        public OrganizadoresController(
+            IOrganizadorService organizadorService)
         {
-            _organizadorRepository = organizadorRepository;
+            _organizadorService = organizadorService;
         }
 
         [HttpPost]
         public IActionResult Cadastrar([FromBody] CadastroOrganizadorDto dados)
-        {
-            var organizador = new Organizador
-            {
-                Nome = dados.Nome,
-                Email = dados.Email
-            };
-
-            var hasher = new PasswordHasher<Organizador>();
-            organizador.SenhaHash = hasher.HashPassword(organizador, dados.Senha);
+        { 
             try
             {
 
-                bool cadastrado = _organizadorRepository.Cadastrar(organizador);
+                bool cadastrado = _organizadorService.Cadastrar(dados);
 
                 if (!cadastrado)
                 {
@@ -52,30 +45,17 @@ namespace WebApplication1ViaHub.Api.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginOrganizadorDto dados)
         {
-            var organizador = _organizadorRepository.BuscarPorEmail(dados.Email);
+            var idOrganizador = _organizadorService.Autenticar(dados);
 
-            if (organizador is null)
+            if (idOrganizador is null)
             {
-                return Unauthorized("E-mail ou senha inválidos");
-            }
-
-            var hasher = new PasswordHasher<Organizador>();
-
-            var resultado = hasher.VerifyHashedPassword(
-                organizador,
-                organizador.SenhaHash,
-                dados.Senha
-                );
-
-            if (resultado == PasswordVerificationResult.Failed)
-            {
-                return Unauthorized("E-mail ou senha inválidos");
+                return Unauthorized("E-mail ou senha inválida");
             }
 
             var identificador = new Claim(
                 ClaimTypes.NameIdentifier,
-                organizador.IdOrganizador.ToString()
-            );
+                idOrganizador.Value.ToString()
+                );
 
             var identidade = new ClaimsIdentity(
                 new[] { identificador },
